@@ -124,8 +124,9 @@ Default keys (Controls remaps them):
 Settings (`pe2.toml`), the default memory cards, screenshots and the game's log
 live in the data folder: `%APPDATA%\PE2PC` on Windows (Settings has a button
 that opens it). For a portable setup, put an empty `portable.txt` next to
-`pe2.exe` and everything stays in its folder. `pe2.example.toml` documents every
-setting.
+`pe2.exe` and everything stays in its folder. Started from RecompLauncher,
+everything is in the game's `recompdata` folder there instead.
+`pe2.example.toml` documents every setting.
 
 ## Layout
 
