@@ -13,17 +13,17 @@ pub fn next_to_me() -> Option<PathBuf> {
 }
 
 /// PE2PC's data folder for its program `pe2`, the first of: `PE2_HOME`;
-/// the program's folder, with a `portable.txt` or a `pe2.toml` there; the
-/// system's folder for application data.
+/// `RECOMPLAUNCHER_DATA`; the program's folder, with a `portable.txt` or a
+/// `pe2.toml` there; the system's folder for application data.
 pub fn data_dir(pe2: &Path) -> PathBuf {
-    if let Some(dir) = std::env::var_os("PE2_HOME").filter(|d| !d.is_empty()) {
-        return PathBuf::from(dir);
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    if let Some(dir) = var("PE2_HOME").or_else(|| var("RECOMPLAUNCHER_DATA")) {
+        return dir;
     }
     let dir = pe2.parent().map(Path::to_path_buf).unwrap_or_default();
     if dir.join("portable.txt").is_file() || dir.join("pe2.toml").is_file() {
         return dir;
     }
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     let system = if cfg!(windows) {
         var("APPDATA").map(|d| d.join("PE2PC"))
     } else if cfg!(target_os = "macos") {
