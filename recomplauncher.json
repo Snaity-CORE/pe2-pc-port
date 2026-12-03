@@ -25,27 +25,13 @@
     {
       "id": "main",
       "format": "toml",
-      "file": [
-        { "path": "{install}/pe2.toml", "if": "{install}/portable.txt" },
-        { "path": "{install}/pe2.toml", "if": "{install}/pe2.toml" },
-        { "path": "{config}/PE2PC/pe2.toml" }
-      ]
+      "file": [{ "path": "{data}/pe2.toml" }]
     }
   ],
-  "saves": [
-    "{install}/memcards",
-    "{config}/PE2PC/memcards"
-  ],
+  "saves": ["{data}/memcards"],
   "folders": {
-    "saves": [
-      { "path": "{install}/memcards", "if": "{install}/portable.txt" },
-      { "path": "{config}/PE2PC/memcards" }
-    ],
-    "logs": [
-      { "path": "{install}", "if": "{install}/portable.txt" },
-      { "path": "{install}", "if": "{install}/pe2.toml" },
-      { "path": "{config}/PE2PC" }
-    ]
+    "saves": [{ "path": "{data}/memcards" }],
+    "logs": [{ "path": "{data}" }]
   },
   "settings": [
     {

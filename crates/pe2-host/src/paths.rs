@@ -4,11 +4,13 @@
 //! They live in one folder, the first of:
 //!
 //! 1. `PE2_HOME`, when set;
-//! 2. the executable's folder, when a `portable.txt` (any content) sits next
+//! 2. `RECOMPLAUNCHER_DATA`, when set: the game's data folder when
+//!    RecompLauncher starts it;
+//! 3. the executable's folder, when a `portable.txt` (any content) sits next
 //!    to it: a portable setup, everything beside pe2.exe;
-//! 3. the folder pe2 runs from, or the executable's, when it already holds
+//! 4. the folder pe2 runs from, or the executable's, when it already holds
 //!    a pe2.toml (setups from before the data folder, kept as they are);
-//! 4. the system's folder for application data: `%APPDATA%\PE2PC` on
+//! 5. the system's folder for application data: `%APPDATA%\PE2PC` on
 //!    Windows, `~/Library/Application Support/PE2PC` on macOS, and
 //!    `$XDG_DATA_HOME/pe2pc` (by default `~/.local/share/pe2pc`) elsewhere.
 //!
@@ -27,7 +29,8 @@ pub const PORTABLE: &str = "portable.txt";
 pub fn user_dir() -> &'static Path {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        if let Some(dir) = std::env::var_os("PE2_HOME").filter(|d| !d.is_empty()) {
+        let var = |name: &str| std::env::var_os(name).filter(|d| !d.is_empty());
+        if let Some(dir) = var("PE2_HOME").or_else(|| var("RECOMPLAUNCHER_DATA")) {
             return PathBuf::from(dir);
         }
         if let Some(dir) = exe_dir().filter(|d| d.join(PORTABLE).is_file()) {

@@ -212,7 +212,9 @@ the discs (`background-places.tsv`, safe to delete) and pe2.log: `%APPDATA%\PE2P
 (`~/.local/share/pe2pc`) elsewhere. For a portable setup, put an empty
 `portable.txt` next to pe2.exe: everything then stays in pe2.exe's folder
 (as it does when a pe2.toml is already there). `PE2_HOME` names another
-folder.
+folder. Started from RecompLauncher, the data folder is the one it passes as
+`RECOMPLAUNCHER_DATA` (`recompdata` in the game's folder there), unless
+`PE2_HOME` is set.
 
 ## Checks
 

@@ -3,8 +3,8 @@
 # macOS, ~/.local/share/pe2pc elsewhere); copy this file there to edit it
 # by hand. For a portable setup, put an empty portable.txt next to pe2.exe:
 # everything then stays in pe2.exe's folder (as it does when a pe2.toml is
-# already there). PE2_HOME names another folder. pe2.toml is not tracked by
-# git.
+# already there). PE2_HOME names another folder; started from RecompLauncher,
+# it is the RECOMPLAUNCHER_DATA folder. pe2.toml is not tracked by git.
 # Command-line arguments and PE2_* environment variables override it.
 # Relative paths are relative to the pe2.toml file. Write Windows paths in
 # 'single quotes' (backslashes are fine there) or with forward slashes:
