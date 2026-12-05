@@ -64,13 +64,29 @@ const SLOW_COMMAND_TIME: Duration = Duration::from_millis(5);
 const LID_OPEN_TIME: Duration = Duration::from_millis(1000);
 const SPIN_UP_TIME: Duration = Duration::from_millis(500);
 /// Consecutive Getstat (CdlNop) polls with the motor stopped after which
-/// the game is taken to be waiting for the lid to open (a disc change), and
-/// the quiet time after a change before that can trigger again.
+/// the game is taken to be waiting for the lid to open, and the quiet time
+/// after a change before that can trigger again.
 const AUTO_SWAP_POLLS: u32 = 50;
 const AUTO_SWAP_COOLDOWN: Duration = Duration::from_secs(3);
 
 /// Set by the window (F10) to change discs, as opening the lid would.
 pub static SWAP_REQUEST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The disc the game's disc-change prompt last asked for (1 or 2), 0 before
+/// any: what a lid cycle the game waits for puts in. A wait for the lid at
+/// any other time (the game's recovery from a read error polls for it the
+/// same way) puts the same disc back, as a player would; changing discs
+/// there had the game read disc 2's file tables in the middle of disc 1 (#39).
+static WANTED_DISC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The game's disc-change prompt (fork src/main/loadui.c): `disc` is the one
+/// it asks for.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_cd_want_disc(disc: i32) {
+    if let Ok(disc @ 1..=2) = u8::try_from(disc) {
+        WANTED_DISC.store(disc, std::sync::atomic::Ordering::SeqCst);
+    }
+}
 
 /// The lid during a disc change.
 #[derive(Clone, Copy, PartialEq)]
@@ -256,25 +272,33 @@ impl Drive {
         super::spu::clear_cd_audio();
     }
 
-    /// Opens the lid: the drive stops, and after LID_OPEN_TIME the next disc
+    /// Opens the lid: the drive stops, and after LID_OPEN_TIME disc `next`
     /// is in and spins up.
-    fn open_lid(&mut self) {
-        if self.discs.len() < 2 || self.lid != Lid::Closed {
+    fn open_lid(&mut self, next: usize) {
+        if next >= self.discs.len() || self.lid != Lid::Closed {
             return;
         }
         self.stop_reading();
         self.stream_gen = None;
         self.stat &= !STAT_STANDBY;
         self.shell_latch = true;
-        let next = (self.current + 1) % self.discs.len();
         self.lid = Lid::Open { closes_at: Instant::now() + LID_OPEN_TIME, next };
         eprintln!("pe2: disc lid opened");
     }
 
+    /// The disc a lid cycle the game waits for puts in: the one its prompt
+    /// asked for, or the same one.
+    fn wanted_disc(&self) -> usize {
+        match WANTED_DISC.load(std::sync::atomic::Ordering::SeqCst) {
+            n @ 1.. if usize::from(n) <= self.discs.len() => usize::from(n) - 1,
+            _ => self.current,
+        }
+    }
+
     /// Advances the lid through a disc change.
     fn update_lid(&mut self) {
-        if SWAP_REQUEST.swap(false, std::sync::atomic::Ordering::SeqCst) {
-            self.open_lid();
+        if SWAP_REQUEST.swap(false, std::sync::atomic::Ordering::SeqCst) && self.discs.len() >= 2 {
+            self.open_lid((self.current + 1) % self.discs.len());
         }
         let now = Instant::now();
         match self.lid {
@@ -297,7 +321,8 @@ impl Drive {
     }
 
     /// A game that stopped the motor and polls Getstat over and over waits
-    /// for the lid to open: change discs for it.
+    /// for the lid to open: open it, and put in the disc its prompt asked
+    /// for (the same one when it asked for none).
     fn watch_for_disc_change(&mut self, com: u8) {
         if com != CDL_NOP {
             self.nop_polls = 0;
@@ -307,7 +332,7 @@ impl Drive {
         let quiet = self.last_change.is_none_or(|t| t.elapsed() >= AUTO_SWAP_COOLDOWN);
         if self.nop_polls >= AUTO_SWAP_POLLS && self.stat & STAT_STANDBY == 0 && self.lid == Lid::Closed && quiet {
             self.nop_polls = 0;
-            self.open_lid();
+            self.open_lid(self.wanted_disc());
         }
     }
 
