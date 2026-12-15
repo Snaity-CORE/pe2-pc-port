@@ -475,6 +475,11 @@ struct Settings {
     vibration: bool,
     /// [input] menu_button: "start_select", "l3_r3" or "off".
     menu_button: String,
+    /// [input] trigger_press, 15-95 percent.
+    trigger_press: i64,
+    /// [input] stick_walk and stick_run, percent; 0: the game's own.
+    stick_walk: i64,
+    stick_run: i64,
     /// Camera-relative movement ([input] movement = "modern"), and the
     /// tank movement's quick turn.
     modern: bool,
@@ -484,6 +489,16 @@ struct Settings {
     pads: [String; 16],
     /// [gameplay], in GAMEPLAY order.
     gameplay: [bool; GAMEPLAY.len()],
+}
+
+/// The choices of a setting in percent: `values`, the one it has now (which
+/// may be one set by hand in pe2.toml), and `original` for 0.
+fn percents(values: &[i64], now: i64, original: Option<&str>) -> Vec<(i64, String)> {
+    let mut all = values.to_vec();
+    all.extend([now].into_iter().chain(original.map(|_| 0)));
+    all.sort();
+    all.dedup();
+    all.iter().map(|&v| (v, original.filter(|_| v == 0).map_or_else(|| format!("{v}%"), str::to_string))).collect()
 }
 
 impl Settings {
@@ -534,6 +549,12 @@ impl Settings {
                 Some(m @ ("l3_r3" | "off")) => m.to_string(),
                 _ => "start_select".to_string(),
             },
+            trigger_press: get("input", "trigger_press")
+                .and_then(|v| v.as_integer())
+                .unwrap_or(crate::gamepad::TRIGGER_PRESS)
+                .clamp(15, 95),
+            stick_walk: get("input", "stick_walk").and_then(|v| v.as_integer()).unwrap_or(0).clamp(0, 60),
+            stick_run: get("input", "stick_run").and_then(|v| v.as_integer()).unwrap_or(0).clamp(0, 95),
             modern: get("input", "movement").and_then(|v| v.as_str()) == Some("modern"),
             quick_turn: flag("input", "quick_turn", true),
             keys: std::array::from_fn(|i| {
@@ -599,6 +620,9 @@ impl Settings {
         doc["input"]["controller"] = value(if self.controller.is_empty() { "auto" } else { self.controller.as_str() });
         doc["input"]["vibration"] = value(self.vibration);
         doc["input"]["menu_button"] = value(self.menu_button.as_str());
+        doc["input"]["trigger_press"] = value(self.trigger_press);
+        doc["input"]["stick_walk"] = value(self.stick_walk);
+        doc["input"]["stick_run"] = value(self.stick_run);
         doc["input"]["movement"] = value(if self.modern { "modern" } else { "tank" });
         doc["input"]["quick_turn"] = value(self.quick_turn);
         for (i, b) in BUTTONS.iter().enumerate() {
@@ -1533,6 +1557,25 @@ impl Launcher {
                         lang.t("Quick turn (back + run)", "Meia-volta rápida (trás + correr)"),
                         tank,
                     );
+                    if self.pad_tab {
+                        let original = lang.t("Original", "Original");
+                        let walks = percents(&[15, 20, 30, 40, 50], self.edit.stick_walk, Some(original));
+                        self.focus.choice(
+                            ui,
+                            lang.t("Stick walks from", "Analógico: andar em"),
+                            &mut self.edit.stick_walk,
+                            &walks,
+                            !tank,
+                        );
+                        let runs = percents(&[50, 60, 70, 80, 90], self.edit.stick_run, Some(original));
+                        self.focus.choice(
+                            ui,
+                            lang.t("Stick runs from", "Analógico: correr em"),
+                            &mut self.edit.stick_run,
+                            &runs,
+                            !tank,
+                        );
+                    }
                 });
                 if self.pad_tab {
                     card(&mut cols[1], lang.t("Controller", "Controle"), |ui| {
@@ -1553,6 +1596,14 @@ impl Launcher {
                             ui.label(lang.t("No controller connected.", "Nenhum controle conectado."));
                         }
                         self.focus.checkbox(ui, &mut self.edit.vibration, lang.t("Vibration", "Vibração"), true);
+                        let travel = percents(&[15, 30, 45, 60, 75, 90], self.edit.trigger_press, None);
+                        self.focus.choice(
+                            ui,
+                            lang.t("L2/R2 press at", "L2/R2 acionam em"),
+                            &mut self.edit.trigger_press,
+                            &travel,
+                            true,
+                        );
                         let menus = [
                             ("start_select".to_string(), "Start + Select".to_string()),
                             ("l3_r3".to_string(), "L3 + R3".to_string()),
@@ -2298,6 +2349,8 @@ mod tests {
         s.controller = "Xbox 360 Controller".into();
         s.vibration = false;
         s.menu_button = "l3_r3".into();
+        s.trigger_press = 45;
+        s.stick_walk = 20;
         s.volume = 40;
         s.gameplay[1] = true; // fast_doors
         s.keys[4] = "KeyJ".into(); // cross
@@ -2324,6 +2377,8 @@ mod tests {
         assert_eq!(config.input.controller.as_deref(), Some("Xbox 360 Controller"));
         assert_eq!(config.input.vibration, Some(false));
         assert_eq!(config.input.menu_button.as_deref(), Some("l3_r3"));
+        assert_eq!(config.input.trigger_press, Some(45));
+        assert_eq!((config.input.stick_walk, config.input.stick_run), (Some(20), Some(0)));
         assert_eq!(config.audio.volume, Some(40));
         assert_eq!(config.gameplay.fast_doors, Some(true));
         assert_eq!(config.gameplay.save_anywhere, Some(false));

@@ -114,6 +114,11 @@ impl XInput {
 }
 
 impl Pad {
+    /// How far the triggers are pulled, left and right (0.0..1.0).
+    pub fn triggers(&self) -> (f32, f32) {
+        (f32::from(self.0.left_trigger) / 255.0, f32::from(self.0.right_trigger) / 255.0)
+    }
+
     pub fn is_pressed(&self, b: Button) -> bool {
         match b {
             Button::LeftTrigger2 => self.0.left_trigger > TRIGGER_THRESHOLD,
