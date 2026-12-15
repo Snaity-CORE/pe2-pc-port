@@ -92,10 +92,19 @@ scale = 4
 # The buttons held together for the pause menu: "start_select", "l3_r3"
 # or "off" (Esc only).
 # menu_button = "start_select"
+# How far L2 and R2 go before they count as pressed, in percent of their
+# travel (15 to 95). 15 is a light press; raise it if one presses by itself.
+# trigger_press = 15
 # Movement: "tank" (the original: up walks forward, left and right turn)
 # or "modern" (the stick or d-pad points where to go, relative to the
 # camera; a full push of the stick runs).
 # movement = "tank"
+# With modern movement, how far the left stick goes before Aya walks (10 to
+# 60) and runs (up to 95, and at least 10 more), in percent of its travel.
+# 0 is the original: about 40 and 92. A low stick_walk shows a worn stick's
+# drift.
+# stick_walk = 0
+# stick_run = 0
 # With tank movement, back + run turns around at once.
 # quick_turn = true
 # The launcher's Controls screen edits the mappings below. Keys use winit's

@@ -132,6 +132,47 @@
       "when": { "input/movement": "\"tank\"" }
     },
     {
+      "id": "stick_walk", "label": "Stick walks from", "group": "Controls",
+      "help": "With modern movement, how far the left stick goes before Aya walks. Original is about 40%. A low value shows the drift of a worn stick.",
+      "choices": [
+        { "label": "Original", "set": { "input/stick_walk": "0" } },
+        { "label": "15%", "set": { "input/stick_walk": "15" } },
+        { "label": "20%", "set": { "input/stick_walk": "20" } },
+        { "label": "30%", "set": { "input/stick_walk": "30" } },
+        { "label": "40%", "set": { "input/stick_walk": "40" } },
+        { "label": "50%", "set": { "input/stick_walk": "50" } }
+      ],
+      "defaults": { "input/stick_walk": "0" },
+      "when": { "input/movement": "\"modern\"" }
+    },
+    {
+      "id": "stick_run", "label": "Stick runs from", "group": "Controls",
+      "help": "With modern movement, how far the left stick goes before Aya runs. Original is about 92%.",
+      "choices": [
+        { "label": "Original", "set": { "input/stick_run": "0" } },
+        { "label": "50%", "set": { "input/stick_run": "50" } },
+        { "label": "60%", "set": { "input/stick_run": "60" } },
+        { "label": "70%", "set": { "input/stick_run": "70" } },
+        { "label": "80%", "set": { "input/stick_run": "80" } },
+        { "label": "90%", "set": { "input/stick_run": "90" } }
+      ],
+      "defaults": { "input/stick_run": "0" },
+      "when": { "input/movement": "\"modern\"" }
+    },
+    {
+      "id": "trigger_press", "label": "L2/R2 press at", "group": "Controls",
+      "help": "How far the triggers go before they count as pressed. 15% is a light press.",
+      "choices": [
+        { "label": "15%", "set": { "input/trigger_press": "15" } },
+        { "label": "30%", "set": { "input/trigger_press": "30" } },
+        { "label": "45%", "set": { "input/trigger_press": "45" } },
+        { "label": "60%", "set": { "input/trigger_press": "60" } },
+        { "label": "75%", "set": { "input/trigger_press": "75" } },
+        { "label": "90%", "set": { "input/trigger_press": "90" } }
+      ],
+      "defaults": { "input/trigger_press": "15" }
+    },
+    {
       "id": "skip_intro", "label": "Skip intro", "group": "Gameplay",
       "help": "Starts at the title, without the logos and the opening movie.",
       "choices": [

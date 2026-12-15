@@ -98,6 +98,14 @@ pub struct Input {
     /// The buttons held together for the pause menu: "start_select" (the
     /// default), "l3_r3" or "off".
     pub menu_button: Option<String>,
+    /// How far L2 and R2 go before they count as pressed, in percent of
+    /// their travel (15-95; default 15).
+    pub trigger_press: Option<i64>,
+    /// With modern movement, how far the left stick goes before the player
+    /// walks (10-60) and runs (up to 95), in percent of its travel. 0, the
+    /// default: as the game has it.
+    pub stick_walk: Option<i64>,
+    pub stick_run: Option<i64>,
     /// PlayStation button name -> key name (see controls.rs).
     pub keyboard: std::collections::BTreeMap<String, String>,
     /// PlayStation button name -> controller button name.
