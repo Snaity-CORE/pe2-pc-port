@@ -369,18 +369,20 @@ enum Lang {
     Es,
     De,
     It,
+    Zh,
 }
 
 /// The launcher's languages: each, its code in pe2.toml, its name, and the
 /// translations of its English texts (res/lang/launcher/<code>.toml) when
 /// not given beside the English.
-const LANGS: [(Lang, &str, &str, &str); 6] = [
+const LANGS: [(Lang, &str, &str, &str); 7] = [
     (Lang::En, "en", "English", ""),
     (Lang::Pt, "pt", "Português", ""),
     (Lang::Fr, "fr", "Français", include_str!("../res/lang/launcher/fr.toml")),
     (Lang::Es, "es", "Español", include_str!("../res/lang/launcher/es.toml")),
     (Lang::De, "de", "Deutsch", include_str!("../res/lang/launcher/de.toml")),
     (Lang::It, "it", "Italiano", include_str!("../res/lang/launcher/it.toml")),
+    (Lang::Zh, "zh", "简体中文", include_str!("../res/lang/launcher/zh.toml")),
 ];
 
 impl Lang {
@@ -2232,8 +2234,34 @@ fn add_fonts(ctx: &egui::Context) -> bool {
         add(&mut fonts, ICON_FAMILY, bytes);
         fonts.families.insert(egui::FontFamily::Name(ICON_FAMILY.into()), vec![ICON_FAMILY.into()]);
     }
+    // CJK fallback after the Latin faces so Latin text keeps its look while
+    // Simplified Chinese (including its name in the language picker) renders.
+    if let Some(bytes) = load_cjk_font_bytes() {
+        add(&mut fonts, "cjk", bytes);
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts.families.entry(family).or_default().push("cjk".into());
+        }
+    }
     ctx.set_fonts(fonts);
     found
+}
+
+/// A CJK font for the launcher: `fonts/ui_cjk.{ttf,otf,ttc}` next to
+/// pe2.exe if present, else a common Windows CJK font.
+fn load_cjk_font_bytes() -> Option<Vec<u8>> {
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+        for rel in ["fonts/ui_cjk.ttf", "fonts/ui_cjk.otf", "fonts/ui_cjk.ttc"] {
+            if let Ok(bytes) = std::fs::read(dir.join(rel)) {
+                return Some(bytes);
+            }
+        }
+    }
+    for path in [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\msyh.ttf", r"C:\Windows\Fonts\simhei.ttf"] {
+        if let Ok(bytes) = std::fs::read(path) {
+            return Some(bytes);
+        }
+    }
+    None
 }
 
 /// The dark look, lit in the art's teal, whatever the system's theme (egui
