@@ -117,6 +117,12 @@ fn mod_font() -> Option<(FontVec, Settings)> {
     }
 }
 
+/// The font that draws the dialogue (a mod's, else the built-in one when
+/// hd_fonts is on), for the speakers' labels (labels.rs) to share.
+pub fn dialogue_font() -> Option<&'static FontVec> {
+    loaded().map(|l| &l.font)
+}
+
 /// Whether a font (the built-in one or a mod's) draws the dialogue.
 pub fn active() -> bool {
     loaded().is_some()
