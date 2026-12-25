@@ -704,6 +704,9 @@ struct Launcher {
     art: Option<Art>,
     /// Windows' icon font was found.
     icons: bool,
+    /// The CJK font: not loaded yet (None), loaded, or not found. Loaded
+    /// only once Simplified Chinese is chosen (it is large).
+    cjk: Option<bool>,
     /// The window was put in full screen (deck mode; set on the first
     /// frame, as Wine ignores it when the window opens).
     full_screen: bool,
@@ -770,6 +773,7 @@ impl Launcher {
             xinput: None,
             art,
             icons,
+            cjk: None,
             full_screen: false,
             frames: 0,
             starting: Arc::new(AtomicBool::new(false)),
@@ -1259,7 +1263,11 @@ impl Launcher {
     }
 
     fn language(&mut self, ui: &mut egui::Ui, label: &str) {
-        let options = LANGS.map(|l| (l.0, l.2.to_string()));
+        // Simplified Chinese's own name needs the CJK font, loaded only
+        // once it is chosen: before that, its name in English.
+        let cjk = self.cjk == Some(true);
+        let options =
+            LANGS.map(|l| (l.0, if l.0 == Lang::Zh && !cjk { "Chinese (Simplified)" } else { l.2 }.to_string()));
         self.focus.choice(ui, label, &mut self.edit.language, &options, true);
     }
 
@@ -2035,6 +2043,11 @@ impl eframe::App for Launcher {
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let window = window_handle(frame);
+        // The CJK font, once Simplified Chinese is chosen or saved.
+        if self.cjk.is_none() && (self.edit.language == Lang::Zh || self.saved.language == Lang::Zh) {
+            let (_, found) = add_fonts(ui.ctx(), true);
+            self.cjk = Some(found);
+        }
         // Deck mode, as saved.
         let deck = crate::config::deck_mode(&self.saved.deck_mode);
         if deck != self.full_screen {
@@ -2208,8 +2221,9 @@ fn show_window(window: Option<isize>, show: bool) {
 /// symbols (the controller labels' ✕ ○ □ △) and the choices' ◀ ▶, which
 /// egui's fonts lack; and the icon font (Segoe
 /// Fluent Icons, or Segoe MDL2 Assets before Windows 11) for the main
-/// screen's buttons. Returns whether an icon font was found.
-fn add_fonts(ctx: &egui::Context) -> bool {
+/// screen's buttons; with `cjk`, a CJK font after them for Simplified
+/// Chinese. Returns whether the icon font and the CJK font were found.
+fn add_fonts(ctx: &egui::Context, cjk: bool) -> (bool, bool) {
     let read = |name: &str| std::fs::read(Path::new(r"C:\Windows\Fonts").join(name)).ok();
     let mut fonts = egui::FontDefinitions::default();
     let add = |fonts: &mut egui::FontDefinitions, key: &str, bytes: Vec<u8>| {
@@ -2233,14 +2247,16 @@ fn add_fonts(ctx: &egui::Context) -> bool {
     }
     // CJK fallback after the Latin faces so Latin text keeps its look while
     // Simplified Chinese (including its name in the language picker) renders.
-    if let Some(bytes) = load_cjk_font_bytes() {
+    let cjk = if cjk { load_cjk_font_bytes() } else { None };
+    let cjk_found = cjk.is_some();
+    if let Some(bytes) = cjk {
         add(&mut fonts, "cjk", bytes);
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
             fonts.families.entry(family).or_default().push("cjk".into());
         }
     }
     ctx.set_fonts(fonts);
-    found
+    (found, cjk_found)
 }
 
 /// A CJK font for the launcher: `fonts/ui_cjk.{ttf,otf,ttc}` next to
@@ -2308,7 +2324,7 @@ pub fn run() -> ExitCode {
     }
     let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Glow, ..Default::default() };
     let creator = Box::new(|cc: &eframe::CreationContext<'_>| {
-        let icons = add_fonts(&cc.egui_ctx);
+        let (icons, _) = add_fonts(&cc.egui_ctx, false);
         set_style(&cc.egui_ctx);
         Ok(Box::new(Launcher::new(Art::load(&cc.egui_ctx), icons)) as Box<dyn eframe::App>)
     });
