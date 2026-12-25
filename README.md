@@ -37,6 +37,11 @@ It plays as the console does and adds what a PC can, all optional:
   pre-rendered backgrounds (bicubic).
 - **Presentation**: a CRT look (scanlines and aperture grille) and integer
   scaling.
+- **Widescreen 16:9** (experimental, in Settings): in the field the scene
+  fills 16:9, enlarged and cut a little above and below, never stretched;
+  the right stick or Page Up / Page Down looks up and down. The interface
+  stays whole in a 4:3 frame in the middle, and the title, menus, loading
+  screens and movies stay 4:3.
 - **Modern movement**: the stick points where to go, relative to the camera,
   in exploration and in battle; or the original tank controls with a quick
   turn (back + run).
@@ -53,7 +58,7 @@ It plays as the console does and adds what a PC can, all optional:
   battle winnings sent to the box, identical medicines stacked, and saving
   from the pause menu wherever the game lets you move freely. Item boxes
   also sort their contents.
-- **Mods** (experimental, turned on in Settings): replace the pre-rendered
+- **Mods**: replace the pre-rendered
   backgrounds and full-screen pictures and the textures with your own at
   any resolution, the music with
   recordings, the movies with video files, any of the game's files, and

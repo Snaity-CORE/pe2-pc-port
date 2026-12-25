@@ -82,8 +82,7 @@ pub struct Cheats {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Mods {
-    /// Use the mods in the data folder's mods/ (default on, with
-    /// [general] experimental).
+    /// Use the mods in the data folder's mods/ (default on).
     pub enabled: Option<bool>,
 }
 
@@ -160,6 +159,9 @@ pub struct Video {
     /// The picture at whole multiples of its height, with black borders
     /// (graphics card presentation; default off).
     pub integer_scaling: Option<bool>,
+    /// The 16:9 view (experimental): the scene enlarged to fill 16:9 in the
+    /// field, the interface in a 4:3 frame in the middle (default off).
+    pub widescreen: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -177,7 +179,8 @@ pub struct General {
     /// The language of the launcher and of PE2PC's own screens in the game
     /// (mods/strings.rs): "en" (the default), "pt", "fr", "es", "de" or "it".
     pub language: Option<String>,
-    /// Experimental features: mods (default off).
+    /// Read and ignored: it turned mods on before they were always on
+    /// (kept so older settings files still load).
     pub experimental: Option<bool>,
     /// Discord shows where the player is, with their EXP and BP (default
     /// on; nothing happens without Discord running).

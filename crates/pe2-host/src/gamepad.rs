@@ -102,6 +102,8 @@ impl WalkRun {
 /// Both sticks in DualShock wire order (see STICKS). `left` gives the left
 /// one's travel its walk and run points, with the dead zone taken off it.
 fn stick_bytes(value: impl Fn(Axis) -> f32, left: Option<(WalkRun, f32)>) -> u32 {
+    // The 16:9 view looks up or down with it too (present.rs).
+    crate::present::LOOK_STICK.store(value(Axis::RightStickY).to_bits(), std::sync::atomic::Ordering::Relaxed);
     let (rx, ry) = square(value(Axis::RightStickX), value(Axis::RightStickY));
     let (lx, ly) = (value(Axis::LeftStickX), value(Axis::LeftStickY));
     let (lx, ly) = match left {

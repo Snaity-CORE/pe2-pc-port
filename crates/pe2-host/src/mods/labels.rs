@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use ab_glyph::{Font as _, FontRef, PxScale, ScaleFont as _, point};
+use ab_glyph::{Font as _, FontVec, PxScale, ScaleFont as _, point};
 
 use super::capfont::{BUILT_IN, Drawn, SCALE};
 
@@ -74,10 +74,19 @@ pub fn label(name: &str, h: usize) -> Option<Arc<Drawn>> {
     drawn
 }
 
+/// The font used for speakers' labels: the dialogue's font (so a mod's
+/// `fonts/captions.ttf` covers non-Latin names too), else the built-in
+/// DejaVu Sans Bold.
+fn label_font() -> Option<&'static FontVec> {
+    static BUILT: OnceLock<Option<FontVec>> = OnceLock::new();
+    super::capfont::dialogue_font()
+        .or_else(|| BUILT.get_or_init(|| FontVec::try_from_vec(BUILT_IN.to_vec()).ok()).as_ref())
+}
+
 /// `name` drawn in a box `h` texels high: at the page's resolution and
 /// SCALE times finer.
 fn draw(name: &str, h: usize) -> Option<Drawn> {
-    let font = FontRef::try_from_slice(BUILT_IN).ok()?;
+    let font = label_font()?;
     if h < 4 || name.trim().is_empty() {
         return None;
     }
