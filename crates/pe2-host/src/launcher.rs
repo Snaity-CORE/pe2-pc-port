@@ -252,14 +252,12 @@ impl Focus {
 /// Displays paths inside a portable installation relative to the executable's
 /// folder (e.g. `.\mods`).
 fn shown_path(p: &std::path::Path) -> String {
-    if crate::paths::is_portable() {
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                if let Ok(rel) = p.strip_prefix(dir) {
-                    return format!(".{}{}", std::path::MAIN_SEPARATOR, rel.display());
-                }
-            }
-        }
+    if crate::paths::is_portable()
+        && let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+        && let Ok(rel) = p.strip_prefix(dir)
+    {
+        return format!(".{}{}", std::path::MAIN_SEPARATOR, rel.display());
     }
     p.display().to_string()
 }
@@ -267,10 +265,10 @@ fn shown_path(p: &std::path::Path) -> String {
 /// Formats a picked path for `pe2.toml`: in portable mode, stores paths under
 /// the data folder relatively (with `/`) so moving the folder keeps working.
 fn setting_path(p: &std::path::Path) -> String {
-    if crate::paths::is_portable() {
-        if let Ok(rel) = p.strip_prefix(crate::paths::user_dir()) {
-            return rel.display().to_string().replace('\\', "/");
-        }
+    if crate::paths::is_portable()
+        && let Ok(rel) = p.strip_prefix(crate::paths::user_dir())
+    {
+        return rel.display().to_string().replace('\\', "/");
     }
     p.display().to_string()
 }
@@ -669,7 +667,11 @@ fn check_disc(path: &str, disc: usize, lang: Lang) -> Result<(), String> {
     if path.trim().is_empty() {
         return Err(lang.t("No image chosen.", "Nenhuma imagem escolhida.").into());
     }
-    let mut image = crate::disc::open(Path::new(path.trim())).map_err(|e| e.to_string())?;
+    // A relative path (a portable setup's) is from the data folder, as the
+    // game reads it (config.rs), not from wherever the launcher started.
+    let path = Path::new(path.trim());
+    let path = if path.is_relative() { crate::paths::user_dir().join(path) } else { path.to_path_buf() };
+    let mut image = crate::disc::open(&path).map_err(|e| e.to_string())?;
     let (name, _) = crate::disc::iso9660::boot_executable(image.as_mut()).map_err(|e| e.to_string())?;
     match crate::disc::iso9660::pe2_disc(&name) {
         Some(n) if n == disc => Ok(()),
