@@ -177,7 +177,8 @@ pub struct General {
     /// Ask before the pause menu's Quit game quits (default on).
     pub confirm_exit: Option<bool>,
     /// The language of the launcher and of PE2PC's own screens in the game
-    /// (mods/strings.rs): "en" (the default), "pt", "fr", "es", "de" or "it".
+    /// (mods/strings.rs): "en" (the default), "pt", "fr", "es", "de", "it"
+    /// or "zh" (the launcher only; the game's screens stay in English).
     pub language: Option<String>,
     /// Read and ignored: it turned mods on before they were always on
     /// (kept so older settings files still load).
