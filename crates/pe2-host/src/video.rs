@@ -126,7 +126,7 @@ impl ApplicationHandler for App {
             return;
         }
         let attrs = Window::default_attributes()
-            .with_title("Parasite Eve II")
+            .with_title(std::env::var("PE2_WINDOW_TITLE").unwrap_or_else(|_| "Parasite Eve II".into()))
             .with_window_icon(
                 crate::icon::rgba().and_then(|(px, side)| winit::window::Icon::from_rgba(px, side, side).ok()),
             )
@@ -156,6 +156,11 @@ impl ApplicationHandler for App {
             // (even Esc) would change the run being measured.
             WindowEvent::KeyboardInput { .. } if scripted() => {}
             WindowEvent::ModifiersChanged(modifiers) => self.alt = modifiers.state().alt_key(),
+            // Keys let go elsewhere never come back as released.
+            WindowEvent::Focused(false) => {
+                crate::present::LOOK_UP.store(false, Ordering::Relaxed);
+                crate::present::LOOK_DOWN.store(false, Ordering::Relaxed);
+            }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(code) = event.physical_key {
                     // Alt+Enter: full screen on or off (Enter is also Start:
@@ -170,6 +175,14 @@ impl ApplicationHandler for App {
                             set_fullscreen(w, on);
                         }
                         return;
+                    }
+                    // The 16:9 view looks up or down while held (present.rs),
+                    // unless the key is bound to a button.
+                    if matches!(code, KeyCode::PageUp | KeyCode::PageDown) && key_to_button(code).is_none() {
+                        let held = event.state == ElementState::Pressed;
+                        let flag =
+                            if code == KeyCode::PageUp { &crate::present::LOOK_UP } else { &crate::present::LOOK_DOWN };
+                        flag.store(held, Ordering::Relaxed);
                     }
                     if code == KeyCode::F12 && event.state == ElementState::Pressed && !event.repeat {
                         crate::runtime::gpu::DUMP_REQUEST.store(true, Ordering::SeqCst);
@@ -344,6 +357,11 @@ impl App {
         let fps = (frames - self.title_frames) as f64 / now.duration_since(self.title_at).as_secs_f64();
         (self.title_at, self.title_frames) = (now, frames);
         let Some(window) = &self.window else { return };
+        // PE2_WINDOW_TITLE: a fixed title, for tools that find the window
+        // by it (a screen recorder).
+        if std::env::var_os("PE2_WINDOW_TITLE").is_some() {
+            return;
+        }
         let (w, h) = gpu::picture_size();
         let renderer =
             crate::gfx::get().map_or_else(String::new, |gfx| format!("{:?}", gfx.adapter.get_info().backend));
@@ -371,33 +389,43 @@ fn write_png(path: &std::path::Path, w: usize, h: usize, frame: &[u32]) -> std::
 /// files (paths.rs; on a thread:
 /// reading it back from the graphics card waits for it).
 fn save_screenshot() {
+    // The 16:9 view: the picture is put together in the window (the scene
+    // cut to 16:9, the interface's layer over it), so that is what is saved.
+    if crate::runtime::gpu::layers::wanted() {
+        crate::present::SHOT_REQUEST.store(true, Ordering::SeqCst);
+        return;
+    }
     std::thread::spawn(|| {
         let mut frame = Vec::new();
         let Some((w, h)) = gpu::snapshot(&mut frame) else { return };
-        let dir = crate::paths::user_file("screenshots");
-        let _ = std::fs::create_dir_all(&dir);
-        // SAFETY: fills a plain struct.
-        let t = unsafe {
-            let mut t = std::mem::zeroed();
-            windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t);
-            t
-        };
-        let stem = format!(
-            "pe2_{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
-            t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond
-        );
-        let mut path = dir.join(format!("{stem}.png"));
-        for n in 2.. {
-            if !path.exists() {
-                break;
-            }
-            path = dir.join(format!("{stem}_{n}.png"));
-        }
+        let path = screenshot_path();
         match write_png(&path, w, h, &frame) {
             Ok(()) => eprintln!("pe2: screenshot {}", path.display()),
             Err(e) => eprintln!("pe2: screenshot {}: {e}", path.display()),
         }
     });
+}
+
+/// A new screenshot's file: the screenshots folder, named by the time.
+pub(crate) fn screenshot_path() -> std::path::PathBuf {
+    let dir = crate::paths::user_file("screenshots");
+    let _ = std::fs::create_dir_all(&dir);
+    // SAFETY: fills a plain struct.
+    let t = unsafe {
+        let mut t = std::mem::zeroed();
+        windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t);
+        t
+    };
+    let stem =
+        format!("pe2_{:04}-{:02}-{:02}_{:02}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    let mut path = dir.join(format!("{stem}.png"));
+    for n in 2.. {
+        if !path.exists() {
+            break;
+        }
+        path = dir.join(format!("{stem}_{n}.png"));
+    }
+    path
 }
 
 /// With `PE2_SCREENSHOT=<dir>`, saves the displayed picture as

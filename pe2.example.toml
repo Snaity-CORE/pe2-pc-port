@@ -18,8 +18,6 @@
 # The pause menu's Quit game (Esc) asks first (No is the default); false
 # quits at once.
 # confirm_exit = true
-# Experimental features: mods (see [mods] below).
-# experimental = false
 # Discord shows the game while it runs: where the player is, their EXP and
 # BP, and for how long (nothing happens without Discord running).
 # discord = true
@@ -66,6 +64,14 @@ scale = 4
 # borders around), rather than filling the window. Clearest at internal
 # resolutions small enough to fit at 2x or more.
 # integer_scaling = false
+# Widescreen 16:9 (experimental): in the field the scene is enlarged to fill
+# 16:9, cut a little above and below (never stretched); the right stick or
+# Page Up / Page Down looks up and down. The interface (HUD, captions,
+# dialogs, the game's menu) stays in a 4:3 frame in the middle. The title,
+# menus, loading screens and movies stay 4:3. Backgrounds with words in
+# them (signs, a pre-rendered movie playing behind the scene) are cut like
+# the rest of the scene.
+# widescreen = false
 # The graphics API: "auto" (Vulkan, else OpenGL), "vulkan" or "opengl".
 # If Vulkan crashed while starting (a driver or an overlay hooking into
 # it), "auto" uses OpenGL from then on (vulkan-crashed.txt in the data
@@ -117,8 +123,8 @@ scale = 4
 # cross = "South"
 
 [mods]
-# Mods are folders in the data folder's mods/ (see docs/MODDING.md). They
-# are an experimental feature: they load only with [general] experimental.
+# Mods are folders in the data folder's mods/ (see docs/MODDING.md); false
+# turns them all off.
 # enabled = true
 
 [memcard]

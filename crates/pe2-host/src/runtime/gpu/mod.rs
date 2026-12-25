@@ -15,6 +15,7 @@
 mod atlas;
 pub mod hw;
 mod interp;
+pub mod layers;
 mod textures;
 
 /// Lists the textures drawn over the next half second (F8, textures.rs).
@@ -73,6 +74,12 @@ pub struct Gpu {
     /// Screen images a mod has a picture for that was not loaded yet when
     /// they came: replaced once it is (`apply_awaiting`).
     awaiting: Vec<Awaiting>,
+    /// The last list drew its interface apart from the scene (layers.rs):
+    /// the frame is shown wide.
+    /// Where the framebuffer shown before the current one is: the one
+    /// drawn into while the current one shows.
+    other_frame: Option<(i32, i32)>,
+    wide: bool,
     /// The last screen images read back (their hash and pixels, most
     /// recent last), and screen images loaded that are the grey negative of
     /// one of them (by hash: that one's hash).
@@ -273,6 +280,8 @@ pub fn start() {
         cmd_word0: 0,
         shown: Vec::new(),
         awaiting: Vec::new(),
+        other_frame: None,
+        wide: false,
         movie_columns: None,
         screen_columns: None,
         read_back: Vec::new(),
@@ -950,6 +959,7 @@ pub extern "C" fn pcrt_DrawOTag(p: *const u32) {
         if g.dump {
             eprintln!("[gpudump] ---- DrawOTag 0x{:08X} ----", p as u32);
         }
+        g.wide = layers::begin_list();
         let mut node = p;
         let mut packets = 0;
         let mut words = Vec::with_capacity(16);
@@ -957,12 +967,36 @@ pub extern "C" fn pcrt_DrawOTag(p: *const u32) {
             // SAFETY: ordering-table packets live in PSX RAM.
             let tag = unsafe { node.read() };
             let len = (tag >> 24) as usize;
+            let layer = if len > 0 { layers::take(node as u32) } else { layers::Layer::Scene };
             if len > 0 {
                 words.clear();
                 // SAFETY: the packet holds `len` words after its tag.
                 words.extend((1..=len).map(|i| unsafe { node.add(i).read() }));
                 g.cur_packet = node as u32;
-                g.run(&words, node as u32 + 4);
+                // Only what is drawn into a framebuffer (the one shown or
+                // the one before it; a window clips its drawing to a part
+                // of it as it opens): the interface's code also draws into
+                // the VRAM for its own use (text set in a page, then drawn
+                // from it), which stays there.
+                let (st, d) = (&g.state, &g.display);
+                let inside = |(x, y): (i32, i32)| {
+                    st.area_x1 >= x && st.area_x2 < x + d.width && st.area_y1 >= y && st.area_y2 < y + d.height
+                };
+                let framebuffer = inside((d.x, d.y)) || g.other_frame.is_some_and(inside);
+                match (layer, framebuffer) {
+                    (layers::Layer::Interface, true) => {
+                        g.hw.ui = true;
+                        g.run(&words, node as u32 + 4);
+                        g.hw.ui = false;
+                    }
+                    (layers::Layer::Both, true) => {
+                        g.run(&words, node as u32 + 4);
+                        (g.hw.ui, g.hw.tint) = (true, true);
+                        g.run(&words, node as u32 + 4);
+                        (g.hw.ui, g.hw.tint) = (false, false);
+                    }
+                    _ => g.run(&words, node as u32 + 4),
+                }
             }
             packets += 1;
             if tag & 0x00FF_FFFF == 0x00FF_FFFF || packets > 1_000_000 {
@@ -971,6 +1005,7 @@ pub extern "C" fn pcrt_DrawOTag(p: *const u32) {
             node = link_ptr(tag);
         }
         g.frame += 1;
+        layers::list_done();
         if g.dump_out.take().is_some() {
             g.hw.sync(&mut g.vram, 0, 0, VRAM_WIDTH as i32, VRAM_HEIGHT as i32);
             save_vram_png(&g.vram, "pe2-vram.png");
@@ -1445,7 +1480,7 @@ pub extern "C" fn pcrt_PutDispEnv(env: *mut DispEnv) -> *mut DispEnv {
     };
     let height = if e.disp.h > 256 { 480 } else { 240 };
     with_gpu(|g| {
-        g.display = Display {
+        let shown = Display {
             x: i32::from(e.disp.x),
             y: i32::from(e.disp.y),
             width,
@@ -1453,6 +1488,13 @@ pub extern "C" fn pcrt_PutDispEnv(env: *mut DispEnv) -> *mut DispEnv {
             rgb24: e.isrgb24 != 0,
             enabled: g.display.enabled,
         };
+        let old = std::mem::replace(&mut g.display, shown);
+        // The framebuffer shown until now is drawn into next: its interface
+        // goes (the one shown keeps its own however many times it is shown).
+        if (old.x, old.y) != (g.display.x, g.display.y) {
+            g.hw.clear_ui(old.x, old.y, old.width, old.height);
+            g.other_frame = Some((old.x, old.y));
+        }
     });
     if trace("gpu") {
         eprintln!("[gpu] PutDispEnv ({}, {}) {width}x{height} rgb24={}", e.disp.x, e.disp.y, e.isrgb24);
@@ -1475,6 +1517,9 @@ struct Front {
     rgb24: bool,
     /// The picture is in HW_FRONT, on the graphics card.
     on_card: bool,
+    /// Shown wide: the scene enlarged, the interface (HW_UI_FRONT) in a 4:3
+    /// frame over it.
+    wide: bool,
     /// A mod's movie picture shown instead of the game's (mods::movies).
     movie: Option<std::sync::Arc<crate::mods::movies::Picture>>,
 }
@@ -1488,6 +1533,14 @@ pub struct CardFront {
 }
 
 pub static HW_FRONT: Mutex<Option<CardFront>> = Mutex::new(None);
+/// The interface drawn apart from the scene for the picture in HW_FRONT
+/// (layers.rs), the same size.
+pub static HW_UI_FRONT: Mutex<Option<CardFront>> = Mutex::new(None);
+
+/// Whether the picture is shown wide (see Front::wide).
+pub fn front_wide() -> bool {
+    FRONT.lock().unwrap().wide
+}
 
 /// New pictures latched so far: frames the game drew (the window title's
 /// frame rate).
@@ -1525,6 +1578,7 @@ static FRONT: Mutex<Front> = Mutex::new(Front {
     row_words: 0,
     rgb24: false,
     on_card: false,
+    wide: false,
     movie: None,
 });
 
@@ -1602,6 +1656,7 @@ pub fn latch() {
     f.lines = d.height as usize;
     f.vram.clear();
     f.on_card = false;
+    f.wide = false;
     f.movie = None;
     crate::mods::movies::tick(d.rgb24 && d.enabled);
     let kept = g.hw.take_frame();
@@ -1614,6 +1669,7 @@ pub fn latch() {
         if d.enabled {
             latch_on_card(hw, &hw.target, shown.0, shown.1, w, h);
             f.on_card = true;
+            f.wide = g.wide && latch_ui(hw, shown.0, shown.1, w, h);
         }
         // The new frame was drawn into the other framebuffer, which the
         // game shows from the blank after next: the drawing area's.
@@ -1821,6 +1877,45 @@ fn read_card_region(texture: &wgpu::Texture, (x, y, w, h): interp::Region) -> Op
         rgb.extend(line[..w as usize * 4].as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]));
     }
     Some(rgb)
+}
+
+/// Copies the displayed region of the interface layer into HW_UI_FRONT
+/// (cleared where the game turns to the other framebuffer: PutDispEnv).
+/// False without an interface layer.
+fn latch_ui(hw: &hw::Hw, x: u32, y: u32, w: u32, h: u32) -> bool {
+    let Some(layer) = hw.ui_layer.as_ref() else { return false };
+    let Some(gfx) = crate::gfx::get() else { return false };
+    let mut front = HW_UI_FRONT.lock().unwrap();
+    if front.as_ref().is_none_or(|f| (f.width, f.height) != (w, h)) {
+        let texture = gfx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("interface front"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: layer.format(),
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        *front = Some(CardFront { texture, width: w, height: h });
+    }
+    let f = front.as_ref().unwrap();
+    let size = layer.size();
+    let (cw, ch) = (w.min(size.width.saturating_sub(x)), h.min(size.height.saturating_sub(y)));
+    if cw == 0 || ch == 0 {
+        return false;
+    }
+    let at = |texture, x, y| wgpu::TexelCopyTextureInfo {
+        texture,
+        mip_level: 0,
+        origin: wgpu::Origin3d { x, y, z: 0 },
+        aspect: wgpu::TextureAspect::All,
+    };
+    let extent = wgpu::Extent3d { width: cw, height: ch, depth_or_array_layers: 1 };
+    let mut encoder = gfx.device.create_command_encoder(&Default::default());
+    encoder.copy_texture_to_texture(at(layer, x, y), at(&f.texture, 0, 0), extent);
+    gfx.queue.submit([encoder.finish()]);
+    true
 }
 
 /// Reads HW_FRONT back as 0RGB pixels (screenshots; slow).

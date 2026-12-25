@@ -104,6 +104,15 @@
       "defaults": { "video/integer_scaling": "false" }
     },
     {
+      "id": "widescreen", "label": "Widescreen 16:9 (Experimental)", "group": "Video",
+      "help": "In the field the scene is enlarged to fill 16:9, cut a little above and below (never stretched); the right stick or Page Up / Page Down looks up and down. The interface stays in a 4:3 frame in the middle. The title, menus, loading screens and movies stay 4:3.",
+      "choices": [
+        { "label": "Off", "set": { "video/widescreen": "false" } },
+        { "label": "On", "set": { "video/widescreen": "true" } }
+      ],
+      "defaults": { "video/widescreen": "false" }
+    },
+    {
       "id": "fullscreen", "label": "Full screen", "group": "Video",
       "help": "Borderless full screen. Alt+Enter switches it in the game.",
       "choices": [

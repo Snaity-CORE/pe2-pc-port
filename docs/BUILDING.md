@@ -157,7 +157,7 @@ Debug output:
   `PE2_PERSPECTIVE=0/1`, `PE2_TEXTURE_FILTER=nearest/bilinear`,
   `PE2_BACKGROUND_FILTER=nearest/bicubic`, `PE2_INTERPOLATION=0/1` (and
   `PE2_INTERP_T=0..1`, where between two frames the one in between is),
-  `PE2_CRT=0/1`, `PE2_INTEGER_SCALING=0/1`.
+  `PE2_CRT=0/1`, `PE2_INTEGER_SCALING=0/1`, `PE2_WIDESCREEN=0/1`.
 - `PE2_SYNC_IRQ=1` delivers interrupts only where the game waits for one
   (VSync, CdSync...), never between two instructions: to tell a timing
   bug from a logic one.

@@ -120,13 +120,21 @@ fn vram_at(x: u32, y: u32) -> u32 {
 // mode: bits 0-9 texture page x, 10-18 page y, 19 a 15-bit texture read
 // from the scratch texture (the card's own pixels), 20-21 depth, 22
 // textured, 23 raw texture, 24-25 pass (0 all texels, 1 those without bit
-// 15, 2 those with it), 26-27 kind (0 primitive, 1 upload, 2 copy), 28
+// 15, 2 those with it), 26-27 kind (0 primitive, 1 upload, 2 copy, 3
+// clearing: nothing drawn, the interface layer's empty), 28
 // bilinear filtering (a copy: the game's grey negative of it), 29 texel
 // clamping (limits: the polygon's u, v minimum and maximum, a byte each),
-// 30 set the mask bit. Alpha is the mask bit written.
+// 30 set the mask bit, 31 drawn into the interface layer (layers.rs).
+// Alpha is the mask bit written. In the interface layer, which has no mask
+// bit, 1, or with bit 30 (subtracting) the colour's brightest channel: how
+// much it darkens a scene under nothing of the interface (see
+// Blend::layer_state).
 @fragment
 fn fs(o: Out) -> @location(0) vec4<f32> {
     let kind = (o.mode >> 26u) & 3u;
+    if (kind == 3u) {
+        return vec4<f32>(0.0);
+    }
     // A polygon's texel as the console takes it: the coordinate at the
     // console pixel's integer position, rounded to the nearest (plus half a
     // texel, then truncated), so a quad squeezing 7 texels into 8 pixels (a
@@ -280,7 +288,10 @@ fn fs(o: Out) -> @location(0) vec4<f32> {
             c = floor(tc * c / 128.0);
         }
     }
-    return vec4<f32>(min(c, vec3<f32>(255.0)) / 255.0, f32(written_mask));
+    let darkens = max(c.r, max(c.g, c.b)) / 255.0;
+    let in_layer = select(1.0, darkens, ((o.mode >> 30u) & 1u) != 0u);
+    let alpha = select(f32(written_mask), in_layer, (o.mode >> 31u) != 0u);
+    return vec4<f32>(min(c, vec3<f32>(255.0)) / 255.0, alpha);
 }
 
 // A pixel of the card as the console's 15-bit value (5 bits a channel,
@@ -441,6 +452,12 @@ const UV_CLAMP: u32 = 1 << 29;
 /// A 15-bit texture sampled from the card's pixels (in the scratch texture).
 const FROM_CARD: u32 = 1 << 19;
 const SET_MASK: u32 = 1 << 30;
+/// Drawn into the interface layer.
+const UI_LAYER: u32 = 1 << 31;
+/// The interface layer's format: channels kept within 0 and 1 by each
+/// blend, as the console's are (the HUD's figures subtract their outline
+/// from the panel, then add their face over it).
+const UI_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 /// Whether 3D polygons' textures are filtered: PE2_TEXTURE_FILTER, else the
 /// setting (pe2.toml's [video] texture_filter, "nearest", the default, or
@@ -473,6 +490,7 @@ const KIND_UPLOAD: u32 = 1 << 26;
 const INDEXED_KEY: u64 = u64::MAX;
 const UPLOAD_SMOOTH: u32 = 1 << 28;
 const KIND_COPY: u32 = 2 << 26;
+const KIND_CLEAR: u32 = 3 << 26;
 /// A copy drawn as the game's grey screen negative of what it copies.
 const COPY_NEGATIVE: u32 = 1 << 28;
 
@@ -512,13 +530,53 @@ impl Blend {
         };
         Some(wgpu::BlendState { color, alpha: BlendComponent::REPLACE })
     }
+
+    /// In the interface layer, drawn apart from the scene under it: each
+    /// pixel holds what the interface does to the scene, `scene * (1 - a) +
+    /// rgb` (premultiplied, starting at 0, 0 where nothing is drawn).
+    /// Opaque pixels write (colour, 1); averaging halves both what is there
+    /// and its alpha's complement; adding leaves the alpha. Over the
+    /// interface (alpha 1), the four modes do what the console's do,
+    /// channels clamped at each step. Subtracting from a scene with nothing
+    /// of the interface over it would need channels below 0: the scene is
+    /// darkened instead, by the colour's brightest channel (the fragment's
+    /// alpha, added to the layer's).
+    fn layer_state(self) -> Option<wgpu::BlendState> {
+        use wgpu::{BlendComponent, BlendFactor as F, BlendOperation as Op};
+        let mut state = self.state()?;
+        state.alpha = match self {
+            Blend::Average => state.color,
+            Blend::Subtract => BlendComponent { src_factor: F::One, dst_factor: F::One, operation: Op::Add },
+            _ => BlendComponent { src_factor: F::Zero, dst_factor: F::One, operation: Op::Add },
+        };
+        Some(state)
+    }
+
+    /// The blend for a fade drawn over the interface layer as well as the
+    /// scene (a tint): the layer's colour is changed where the layer covers
+    /// (weighted by its alpha: the colours are premultiplied), its alpha is
+    /// kept, so the scene under it, faded by itself, is not faded twice.
+    fn tint_state(self) -> Option<wgpu::BlendState> {
+        use wgpu::{BlendComponent, BlendFactor as F, BlendOperation as Op};
+        let color = match self {
+            Blend::Subtract => {
+                BlendComponent { src_factor: F::DstAlpha, dst_factor: F::One, operation: Op::ReverseSubtract }
+            }
+            Blend::Add => BlendComponent { src_factor: F::DstAlpha, dst_factor: F::One, operation: Op::Add },
+            _ => return self.layer_state(),
+        };
+        let alpha = BlendComponent { src_factor: F::Zero, dst_factor: F::One, operation: Op::Add };
+        Some(wgpu::BlendState { color, alpha })
+    }
 }
 
 /// A recorded operation.
 #[derive(Clone, Copy)]
 enum Op {
     /// Vertices `first..first + count` with one blend mode and scissor.
-    Draw { blend: Blend, scissor: [u32; 4], first: u32, count: u32 },
+    /// `ui`: into the interface layer; `tint`: there, as a fade's tint
+    /// (Blend::tint_state).
+    Draw { blend: Blend, scissor: [u32; 4], first: u32, count: u32, ui: bool, tint: bool },
     /// Copies a rectangle of the target to the same place in the scratch
     /// texture (for a VRAM-to-VRAM copy drawn by the next Draw).
     ToScratch { x: u32, y: u32, w: u32, h: u32 },
@@ -723,6 +781,17 @@ pub struct Hw {
     bind: wgpu::BindGroup,
     layout: wgpu::BindGroupLayout,
     pipelines: Vec<wgpu::RenderPipeline>,
+    /// The same, drawing into the interface layer.
+    ui_pipelines: Vec<wgpu::RenderPipeline>,
+    tint_pipelines: Vec<wgpu::RenderPipeline>,
+    /// The packets being drawn are the interface's (layers.rs): they go
+    /// into `ui_layer`, a texture the size of the layer created when first
+    /// needed, instead of the layer.
+    pub ui: bool,
+    /// What is drawn into the interface layer is a fade's tint
+    /// (Blend::tint_state).
+    pub tint: bool,
+    pub ui_layer: Option<wgpu::Texture>,
     vertices: Vec<GpuVertex>,
     keys: Vec<u32>,
     uploads: Vec<u16>,
@@ -858,40 +927,37 @@ impl Hw {
             ..Default::default()
         });
         let attributes = wgpu::vertex_attr_array![0 => Float32x2, 1 => Uint32, 2 => Float32x2, 3 => Uint32, 4 => Uint32, 5 => Uint32, 6 => Float32, 7 => Uint32, 8 => Uint32];
-        let pipelines = [Blend::None, Blend::Average, Blend::Add, Blend::Subtract, Blend::AddQuarter]
-            .iter()
-            .map(|b| {
-                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                    label: Some("hw"),
-                    layout: Some(&pipeline_layout),
-                    vertex: wgpu::VertexState {
-                        module: &module,
-                        entry_point: Some("vs"),
-                        buffers: &[Some(wgpu::VertexBufferLayout {
-                            array_stride: std::mem::size_of::<GpuVertex>() as u64,
-                            step_mode: wgpu::VertexStepMode::Vertex,
-                            attributes: &attributes,
-                        })],
-                        compilation_options: Default::default(),
-                    },
-                    fragment: Some(wgpu::FragmentState {
-                        module: &module,
-                        entry_point: Some("fs"),
-                        targets: &[Some(wgpu::ColorTargetState {
-                            format: wgpu::TextureFormat::Rgba8Unorm,
-                            blend: b.state(),
-                            write_mask: wgpu::ColorWrites::ALL,
-                        })],
-                        compilation_options: Default::default(),
-                    }),
-                    primitive: wgpu::PrimitiveState::default(),
-                    depth_stencil: None,
-                    multisample: wgpu::MultisampleState::default(),
-                    multiview_mask: None,
-                    cache: None,
-                })
+        let blends = [Blend::None, Blend::Average, Blend::Add, Blend::Subtract, Blend::AddQuarter];
+        let pipeline = |format, blend| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("hw"),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &module,
+                    entry_point: Some("vs"),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: std::mem::size_of::<GpuVertex>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &attributes,
+                    })],
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &module,
+                    entry_point: Some("fs"),
+                    targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })],
+                    compilation_options: Default::default(),
+                }),
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState::default(),
+                multiview_mask: None,
+                cache: None,
             })
-            .collect();
+        };
+        let pipelines = blends.iter().map(|b| pipeline(wgpu::TextureFormat::Rgba8Unorm, b.state())).collect();
+        let ui_pipelines = blends.iter().map(|b| pipeline(UI_FORMAT, b.layer_state())).collect();
+        let tint_pipelines = blends.iter().map(|b| pipeline(UI_FORMAT, b.tint_state())).collect();
         let bind = Self::make_bind(device, &layout, &uniforms, &vram, &upload_buffer, &scratch);
         let down = Self::make_down(device, &uniforms, &target);
         Hw {
@@ -908,6 +974,11 @@ impl Hw {
             bind,
             layout,
             pipelines,
+            ui_pipelines,
+            tint_pipelines,
+            tint: false,
+            ui: false,
+            ui_layer: None,
             vertices: Vec::new(),
             keys: Vec::new(),
             uploads: Vec::new(),
@@ -1362,20 +1433,64 @@ impl Hw {
     /// not empty, has each vertex's key.
     fn push_draw(&mut self, blend: Blend, scissor: [u32; 4], verts: &[GpuVertex], keys: &[u32]) {
         let first = self.vertices.len() as u32;
-        self.vertices.extend_from_slice(verts);
+        let ui = self.ui;
+        let tint = ui && self.tint;
+        if ui {
+            if self.ui_layer.is_none() {
+                self.ui_layer = Some(self.make_ui_layer());
+            }
+            // The layer has no mask bit: bit 30 says subtracting instead.
+            let sub = if blend == Blend::Subtract { SET_MASK } else { 0 };
+            self.vertices.extend(verts.iter().map(|v| GpuVertex { mode: (v.mode & !SET_MASK) | UI_LAYER | sub, ..*v }));
+        } else {
+            self.vertices.extend_from_slice(verts);
+        }
         if keys.len() == verts.len() {
             self.keys.extend_from_slice(keys);
         } else {
             self.keys.resize(self.vertices.len(), 0);
         }
-        if let Some(Op::Draw { blend: b, scissor: s, count, .. }) = self.ops.last_mut()
+        if let Some(Op::Draw { blend: b, scissor: s, count, ui: u, tint: t, .. }) = self.ops.last_mut()
             && *b == blend
             && *s == scissor
+            && *u == ui
+            && *t == tint
         {
             *count += verts.len() as u32;
             return;
         }
-        self.ops.push(Op::Draw { blend, scissor, first, count: verts.len() as u32 });
+        self.ops.push(Op::Draw { blend, scissor, first, count: verts.len() as u32, ui, tint });
+    }
+
+    /// Clears a framebuffer (console pixels) of the interface layer, in
+    /// order with what is drawn: the game is about to draw a frame there.
+    pub fn clear_ui(&mut self, x: i32, y: i32, w: i32, h: i32) {
+        if self.ui_layer.is_none() {
+            return;
+        }
+        let s = self.scale as f32;
+        let template = GpuVertex { mode: KIND_CLEAR, ..Default::default() };
+        let (x0, y0, x1, y1) = (x as f32 * s, y as f32 * s, (x + w) as f32 * s, (y + h) as f32 * s);
+        let verts = Self::quad(x0, y0, x1, y1, [0.0; 2], [0.0; 2], template);
+        let ui = std::mem::replace(&mut self.ui, true);
+        self.push_draw(Blend::None, self.full(), &verts, &[]);
+        self.ui = ui;
+    }
+
+    /// The interface layer: a texture the size of the layer, the place
+    /// each packet of the interface would be drawn in the VRAM.
+    fn make_ui_layer(&self) -> wgpu::Texture {
+        use wgpu::TextureUsages as U;
+        self.gfx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("hw interface"),
+            size: self.target.size(),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: UI_FORMAT,
+            usage: U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST,
+            view_formats: &[],
+        })
     }
 
     fn full(&self) -> [u32; 4] {
@@ -1785,7 +1900,7 @@ impl Hw {
         self.vertices.extend_from_slice(&verts);
         self.keys.resize(self.vertices.len(), 0);
         // Never merged with a previous draw: the scratch copy comes between.
-        self.ops.push(Op::Draw { blend: Blend::None, scissor: full, first, count: 6 });
+        self.ops.push(Op::Draw { blend: Blend::None, scissor: full, first, count: 6, ui: false, tint: false });
         true
     }
 
@@ -1858,7 +1973,7 @@ impl Hw {
         self.vertices.extend_from_slice(&verts);
         self.keys.resize(self.vertices.len(), 0);
         // Never merged with a previous draw: the scratch copy comes between.
-        self.ops.push(Op::Draw { blend: Blend::None, scissor: full, first, count: 6 });
+        self.ops.push(Op::Draw { blend: Blend::None, scissor: full, first, count: 6, ui: false, tint: false });
     }
 
     // ---- running --------------------------------------------------------------
@@ -1994,11 +2109,28 @@ impl Hw {
                 i += 1;
                 continue;
             }
-            // A render pass over the run of draws up to the next copy.
+            // A render pass over the run of draws up to the next copy, into
+            // the layer or into the interface layer. A frame drawn again
+            // leaves the interface out: the interface layer keeps it.
+            let Some(&Op::Draw { ui, tint, .. }) = ops.get(i) else { unreachable!() };
+            if ui && replay {
+                while let Some(Op::Draw { ui: true, .. }) = ops.get(i) {
+                    i += 1;
+                }
+                continue;
+            }
+            let ui_view;
+            let (view, pipelines) = match (&self.ui_layer, ui) {
+                (Some(layer), true) => {
+                    ui_view = layer.create_view(&Default::default());
+                    (&ui_view, if tint { &self.tint_pipelines } else { &self.ui_pipelines })
+                }
+                _ => (&view, &self.pipelines),
+            };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("hw"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
@@ -2015,12 +2147,15 @@ impl Hw {
             PASSES.fetch_add(1, Ordering::Relaxed);
             // State is set only when it changes (draws mostly share it).
             let (mut blend_now, mut scissor_now) = (None, None);
-            while let Some(Op::Draw { blend, scissor, first, count }) = ops.get(i) {
+            while let Some(Op::Draw { blend, scissor, first, count, ui: u, tint: t }) = ops.get(i)
+                && *u == ui
+                && *t == tint
+            {
                 if scissor[2] > 0 && scissor[3] > 0 {
                     DRAWS.fetch_add(1, Ordering::Relaxed);
                     VERTICES.fetch_add(u64::from(*count), Ordering::Relaxed);
                     if blend_now != Some(*blend) {
-                        pass.set_pipeline(&self.pipelines[blend.index()]);
+                        pass.set_pipeline(&pipelines[blend.index()]);
                         let k = blend.constant();
                         pass.set_blend_constant(wgpu::Color { r: k, g: k, b: k, a: k });
                         blend_now = Some(*blend);
