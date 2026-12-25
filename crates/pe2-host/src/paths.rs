@@ -44,6 +44,12 @@ pub fn user_dir() -> &'static Path {
     })
 }
 
+/// Whether the data folder is the executable's own folder (portable setup,
+/// e.g. `portable.txt` next to `pe2.exe` and no override pointing elsewhere).
+pub fn is_portable() -> bool {
+    exe_dir().is_some_and(|d| user_dir() == d)
+}
+
 /// The executable's folder.
 fn exe_dir() -> Option<PathBuf> {
     std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
