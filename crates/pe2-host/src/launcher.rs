@@ -442,8 +442,6 @@ struct Settings {
     confirm_exit: bool,
     /// [general] deck_mode: "auto", "on" or "off".
     deck_mode: String,
-    /// [general] experimental: mods.
-    experimental: bool,
     /// [general] discord: the Discord presence.
     discord: bool,
     discs: [String; 2],
@@ -455,6 +453,8 @@ struct Settings {
     interpolation: bool,
     crt: bool,
     integer_scaling: bool,
+    /// [video] widescreen: the 16:9 view (experimental).
+    widescreen: bool,
     /// [video] hd_fonts.
     hd_fonts: bool,
     /// [video] graphics_api: "auto", "vulkan" or "opengl".
@@ -513,7 +513,6 @@ impl Settings {
                 Some(m @ ("on" | "off")) => m.to_string(),
                 _ => "auto".to_string(),
             },
-            experimental: flag("general", "experimental", false),
             discord: flag("general", "discord", true),
             discs: [text("discs", "disc1"), text("discs", "disc2")],
             scale: get("video", "scale").and_then(|v| v.as_integer()).unwrap_or(1).clamp(1, 8),
@@ -524,6 +523,7 @@ impl Settings {
             interpolation: flag("video", "frame_interpolation", true),
             crt: flag("video", "crt", false),
             integer_scaling: flag("video", "integer_scaling", false),
+            widescreen: flag("video", "widescreen", false),
             hd_fonts: flag("video", "hd_fonts", true),
             graphics_api: get("video", "graphics_api")
                 .and_then(|v| v.as_str())
@@ -585,7 +585,6 @@ impl Settings {
         doc["general"]["language"] = value(self.language.code());
         doc["general"]["confirm_exit"] = value(self.confirm_exit);
         doc["general"]["deck_mode"] = value(self.deck_mode.as_str());
-        doc["general"]["experimental"] = value(self.experimental);
         doc["general"]["discord"] = value(self.discord);
         let mut path = |table: &str, key: &str, text: &str| {
             if text.trim().is_empty() {
@@ -607,6 +606,7 @@ impl Settings {
         doc["video"]["frame_interpolation"] = value(self.interpolation);
         doc["video"]["crt"] = value(self.crt);
         doc["video"]["integer_scaling"] = value(self.integer_scaling);
+        doc["video"]["widescreen"] = value(self.widescreen);
         doc["video"]["hd_fonts"] = value(self.hd_fonts);
         doc["video"]["graphics_api"] = value(self.graphics_api.as_str());
         doc["video"]["window_size"] = value(self.window_size.as_str());
@@ -1013,7 +1013,7 @@ impl Launcher {
                 );
             }
         }
-        let mut buttons = vec![
+        let buttons = vec![
             (Icon::Play, lang.t("Play", "Jogar"), ready && !running, true),
             (Icon::Settings, lang.t("Settings", "Configurações"), !running, false),
             (Icon::Controls, lang.t("Controls", "Controles"), !running, false),
@@ -1021,10 +1021,6 @@ impl Launcher {
             (Icon::Setup, lang.t("Setup", "Configuração inicial"), !running, false),
             (Icon::Exit, lang.t("Exit", "Sair"), true, false),
         ];
-        // Mods are an experimental feature.
-        if !self.saved.experimental {
-            buttons.retain(|b| !matches!(b.0, Icon::Mods));
-        }
         // The controller's or keyboard's choice: up and down skip the
         // buttons that are off; Accept (or Enter) presses.
         let keys = ui.ctx().input(|i| {
@@ -1198,6 +1194,16 @@ impl Launcher {
             lang.t("Integer scaling (sharp, with borders)", "Escala inteira (nítida, com bordas)"),
             true,
         );
+        f.checkbox(
+            ui,
+            &mut e.widescreen,
+            lang.t("Widescreen 16:9 (Experimental)", "Widescreen 16:9 (Experimental)"),
+            true,
+        );
+        ui.label(lang.t(
+            "In the field the scene is enlarged to fill 16:9, cut a little above and below (never stretched); the right stick or Page Up / Page Down looks up and down. The interface stays in a 4:3 frame in the middle. The title, menus, loading screens and movies stay 4:3.",
+            "No jogo, a cena é ampliada para preencher 16:9, cortando um pouco em cima e embaixo (nunca esticada); o analógico direito ou Page Up / Page Down olham para cima e para baixo. A interface fica num quadro 4:3 no meio. Título, menus, telas de carregamento e filmes continuam 4:3.",
+        ));
         f.checkbox(
             ui,
             &mut e.fullscreen,
@@ -1415,15 +1421,6 @@ impl Launcher {
                 card(ui, lang.t("Sound", "Som"), |ui| {
                     let volumes: Vec<(i64, String)> = (0..=10).map(|v| (v * 10, format!("{}%", v * 10))).collect();
                     self.focus.choice(ui, lang.t("Volume", "Volume"), &mut self.edit.volume, &volumes, true);
-                });
-                ui.add_space(12.0);
-                card(ui, lang.t("Experimental", "Experimental"), |ui| {
-                    self.focus.checkbox(
-                        ui,
-                        &mut self.edit.experimental,
-                        lang.t("Experimental features (mods)", "Recursos experimentais (mods)"),
-                        true,
-                    );
                 });
                 ui.add_space(12.0);
                 card(ui, lang.t("Data folder", "Pasta de dados"), |ui| {
@@ -2333,7 +2330,7 @@ mod tests {
         let mut s = Settings::load(&doc);
         s.language = Lang::Pt;
         s.confirm_exit = false;
-        s.experimental = true;
+        s.widescreen = true;
         s.discord = false;
         s.deck_mode = "on".into();
         s.hd_fonts = false;
@@ -2362,7 +2359,7 @@ mod tests {
         assert_eq!(config.general.language.as_deref(), Some("pt"));
         assert_eq!(config.general.confirm_exit, Some(false));
         assert_eq!(config.general.deck_mode.as_deref(), Some("on"));
-        assert_eq!(config.general.experimental, Some(true));
+        assert_eq!(config.video.widescreen, Some(true));
         assert_eq!(config.general.discord, Some(false));
         assert_eq!(config.video.hd_fonts, Some(false));
         assert_eq!(config.discs.disc1.as_deref(), Some(Path::new(r"D:\Games\PE2 (Disc 1).chd")));

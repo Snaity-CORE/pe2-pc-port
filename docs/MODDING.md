@@ -4,10 +4,9 @@ PE2PC can show mods: folders of your own files that change what the game
 shows, without touching the game's data or its logic. This page explains how
 to make one, and the design the mod support follows as it grows.
 
-Mods are an **experimental feature**: they load only with experimental
-features on (the launcher's Settings, General, Experimental; or
-`[general] experimental = true` in `pe2.toml`), and the launcher shows its
-Mods screen only then. `PE2_MODS=1` turns mods on for one run regardless.
+Mods are always on: the ones installed (the launcher's Mods screen) load
+when the game starts. `[mods] enabled = false` in `pe2.toml` turns them all
+off, and `PE2_MODS=0` or `1` turns them off or on for one run.
 
 Ready-made mods are shared on
 [GameBanana](https://gamebanana.com/games/26329), and that is a good place to

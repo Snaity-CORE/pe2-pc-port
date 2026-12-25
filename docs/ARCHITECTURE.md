@@ -230,5 +230,5 @@ second, with XA-ADPCM audio decoded into the sound chip's mix.
    libraries and C versions of the hand-written assembly, so no Sony code.
 4. **Enhancements and mods** (in progress). Done: higher resolution with
    sub-pixel positions, 60 fps frames in between, filtering, sharp text
-   from built-in fonts, modern movement, mods (experimental). Not yet:
-   64-bit, widescreen.
+   from built-in fonts, modern movement, mods, widescreen 16:9
+   (experimental). Not yet: 64-bit.
