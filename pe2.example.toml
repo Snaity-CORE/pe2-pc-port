@@ -14,7 +14,9 @@
 # The language of the launcher and of PE2PC's own screens in the game (the
 # pause menu and its Options): "en", "pt", "fr", "es", "de", "it" or "zh"
 # (Simplified Chinese: the launcher only for now; the game's screens stay in
-# English). A mod's translation of them wins.
+# English). Chinese needs a CJK font: Windows has one; elsewhere (such as
+# Linux/Proton), put one at fonts/ui_cjk.ttf next to pe2.exe. A mod's
+# translation of them wins.
 # language = "en"
 # The pause menu's Quit game (Esc) asks first (No is the default); false
 # quits at once.
