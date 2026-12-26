@@ -99,18 +99,28 @@ impl WalkRun {
     }
 }
 
+/// Tank controls use forward Y alone for running. Near a full left or
+/// right turn, square() puts X at the edge but Y can still say "walk".
+/// At centre 128, gameflow.c removes 24 and scales the remaining 103
+/// steps towards 1. Y <= 52 means forward (> 1/2), Y <= 10 runs (> 29/32).
+/// Only lift a forward walk to the first running byte, never a pure turn.
+fn tank_forward(x: u8, y: u8) -> u8 {
+    if (x <= 1 || x >= 254) && (11..=52).contains(&y) { 10 } else { y }
+}
+
 /// Both sticks in DualShock wire order (see STICKS). `left` gives the left
 /// one's travel its walk and run points, with the dead zone taken off it.
-fn stick_bytes(value: impl Fn(Axis) -> f32, left: Option<(WalkRun, f32)>) -> u32 {
+fn stick_bytes(value: impl Fn(Axis) -> f32, modern: bool, left: Option<(WalkRun, f32)>) -> u32 {
     // The 16:9 view looks up or down with it too (present.rs).
     crate::present::LOOK_STICK.store(value(Axis::RightStickY).to_bits(), std::sync::atomic::Ordering::Relaxed);
     let (rx, ry) = square(value(Axis::RightStickX), value(Axis::RightStickY));
     let (lx, ly) = (value(Axis::LeftStickX), value(Axis::LeftStickY));
-    let (lx, ly) = match left {
+    let (lx, ly) = match left.filter(|_| modern) {
         Some((points, dead)) => points.apply(lx, ly, dead),
         None => square(lx, ly),
     };
-    u32::from_le_bytes([axis_byte(rx, false), axis_byte(ry, true), axis_byte(lx, false), axis_byte(ly, true)])
+    let (x, y) = (axis_byte(lx, false), axis_byte(ly, true));
+    u32::from_le_bytes([axis_byte(rx, false), axis_byte(ry, true), x, if modern { y } else { tank_forward(x, y) }])
 }
 
 /// How far L2 and R2 go before they count as pressed, in percent of their
@@ -288,7 +298,6 @@ fn publish(
     left: Option<(WalkRun, f32)>,
     pad: Option<(impl Fn(Button) -> bool, impl Fn(Axis) -> f32)>,
 ) {
-    let left = left.filter(|_| crate::controls::modern_movement());
     let combo = menu.combo.filter(|c| pad.as_ref().is_some_and(|(pressed, _)| c.iter().all(|&b| pressed(b))));
     if combo.is_some() && !menu.held {
         crate::pause_menu::ask();
@@ -300,7 +309,7 @@ fn publish(
                 .iter()
                 .filter(|(b, _)| pressed(*b) && !combo.is_some_and(|c| c.contains(b)))
                 .fold(0, |a, (_, bit)| a | bit);
-            let sticks = stick_bytes(value, left);
+            let sticks = stick_bytes(value, crate::controls::modern_movement(), left);
             BUTTONS.store(held, Ordering::SeqCst);
             STICKS.store(sticks, Ordering::SeqCst);
             CONNECTED.store(true, Ordering::SeqCst);
@@ -410,8 +419,46 @@ mod tests {
         let delta = i32::from(byte) - 0x80;
         match delta {
             d if d.abs() <= 24 => 0,
-            d if d < 0 => ((d + 24) << 12) / (0x80 - 24),
+            _ if byte <= 1 => -4096,
+            _ if byte >= 254 => 4096,
+            d if d < 0 => ((d + 24) << 12) / (0x80 - 24 - 1),
             d => ((d - 24) << 12) / ((0xFE - 24) - 0x80),
+        }
+    }
+
+    #[test]
+    fn tank_turns_keep_running_only_at_full_deflection() {
+        for x in 0..=255u8 {
+            for y in 0..=255u8 {
+                let forward = game_axis(y) < -2048;
+                let run = game_axis(y) < -3712;
+                let out = tank_forward(x, y);
+                if game_axis(x).abs() == 4096 && forward && !run {
+                    assert!(game_axis(out) < -3712);
+                } else {
+                    assert_eq!(out, y);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn full_turn_only_changes_tank_forward_strength() {
+        for deg in 0..360 {
+            let a = (deg as f32).to_radians();
+            let read = |axis| match axis {
+                Axis::LeftStickX | Axis::RightStickX => a.sin(),
+                _ => a.cos(),
+            };
+            let tank = stick_bytes(read, false, None).to_le_bytes();
+            let modern = stick_bytes(read, true, None).to_le_bytes();
+            assert_eq!(&modern[..2], &modern[2..]);
+            assert_eq!(&tank[..3], &modern[..3]);
+            if game_axis(modern[3]) < -2048 {
+                assert!(game_axis(tank[3]) < -3712, "{deg}");
+            } else {
+                assert_eq!(tank[3], modern[3]);
+            }
         }
     }
 
@@ -426,6 +473,7 @@ mod tests {
                 Axis::LeftStickY => r * a.sin(),
                 _ => 0.0,
             },
+            true,
             Some((points, dead)),
         )
         .to_le_bytes();
