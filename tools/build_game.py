@@ -104,9 +104,10 @@ def run(cmd: list, **kw) -> None:
 SDK_HEADERS = ROOT / "port" / "include" / "psyq"
 
 
-# Native-only sources in the decomp (not part of the PSX build), compiled as
+# Native-only sources (not part of the PSX build), compiled as
 # extra units: (object, source, image, unit whose defines they share).
 PORT_UNITS = [
+    ("main/pc/presence", "../port/game/presence.c", "main", "main/fs"),
     ("main/pc/hasm", "src/main/pc/hasm.c", "main", "main/fs"),
     ("main/pc/menu", "src/main/pc/menu.c", "main", "main/fs"),
 ]

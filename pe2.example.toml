@@ -21,8 +21,8 @@
 # The pause menu's Quit game (Esc) asks first (No is the default); false
 # quits at once.
 # confirm_exit = true
-# Discord shows the game while it runs: where the player is, their EXP and
-# BP, and for how long (nothing happens without Discord running).
+# Discord shows location, game mode, HP, MP, EXP, BP and elapsed time
+# while playing (nothing happens without Discord running).
 # discord = true
 # Deck mode, the launcher in full screen: "auto" turns it on in Steam's
 # Gaming Mode (the Steam Deck's, or Bazzite's), "on" or "off" always.

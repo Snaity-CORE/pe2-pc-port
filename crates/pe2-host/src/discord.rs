@@ -1,10 +1,7 @@
-//! Discord's Rich Presence: while the game runs, Discord shows where the
-//! player is ("Dryfield – Motel, Room 6"), their EXP and BP, and for how
-//! long they have played. [general] discord turns it off; without Discord
-//! running nothing happens. The game's fork reports the state
-//! (pad_input.c `pc_presence_state`); a thread of this module polls it and
-//! talks to Discord through its local pipe.
+//! Discord Rich Presence shows the room, mode, HP, MP, EXP, BP and elapsed time.
+//! The game thread publishes a snapshot. Only the worker talks to Discord.
 
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use discord_rich_presence::activity::{Activity, Assets, Timestamps};
@@ -17,8 +14,37 @@ const APPLICATION_ID: &str = "1565134006784364666";
 /// How often the state is looked at, and Discord tried again when absent.
 const POLL: Duration = Duration::from_secs(15);
 
+/// Matches PcPresence in port/game/presence.c.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct Snapshot {
+    stage: i32,
+    area: i32,
+    exp: i32,
+    bp: i32,
+    hp: i32,
+    max_hp: i32,
+    mp: i32,
+    max_mp: i32,
+    mode: i32,
+    clears: i32,
+}
+
 unsafe extern "C" {
-    fn pc_presence_state(stage: *mut i32, area: *mut i32, exp: *mut i32, bp: *mut i32);
+    fn pc_presence_snapshot(out: *mut Snapshot);
+}
+
+static LATEST: OnceLock<Mutex<Snapshot>> = OnceLock::new();
+
+/// Called on the game thread. Never wait for Discord or read game state
+/// from the worker thread.
+pub fn sample() {
+    if let Some(latest) = LATEST.get() {
+        if let Ok(mut snapshot) = latest.try_lock() {
+            // SAFETY: the game fills one matching struct and retains no pointer.
+            unsafe { pc_presence_snapshot(&mut *snapshot) };
+        }
+    }
 }
 
 /// Starts the presence, unless turned off or in an unattended run.
@@ -33,6 +59,7 @@ pub fn start() {
 }
 
 fn run(pt: bool, since: i64) {
+    let latest = LATEST.get_or_init(|| Mutex::new(Snapshot::default()));
     let mut client = DiscordIpcClient::new(APPLICATION_ID);
     let mut connected = false;
     let mut shown = None;
@@ -45,11 +72,8 @@ fn run(pt: bool, since: i64) {
             shown = None;
         }
         if connected {
-            let (mut stage, mut area, mut exp, mut bp) = (0, 0, 0, 0);
-            // SAFETY: reads four of the game's globals into these locals; a
-            // read racing the game thread only shows stale numbers.
-            unsafe { pc_presence_state(&mut stage, &mut area, &mut exp, &mut bp) };
-            let lines = presence(pt, stage, area, exp, bp);
+            let snapshot = *latest.lock().unwrap();
+            let lines = presence(pt, snapshot);
             if shown.as_ref() != Some(&lines) {
                 let (details, state) = &lines;
                 let mut activity = Activity::new()
@@ -71,9 +95,8 @@ fn run(pt: bool, since: i64) {
     }
 }
 
-/// The two lines Discord shows: where the player is, and their EXP and BP
-/// (none before a game has started).
-fn presence(pt: bool, stage: i32, area: i32, exp: i32, bp: i32) -> (String, Option<String>) {
+fn presence(pt: bool, s: Snapshot) -> (String, Option<String>) {
+    let Snapshot { stage, area, exp, bp, hp, max_hp, mp, max_mp, mode, clears } = s;
     if stage == 0 {
         let title = if pt { "Na tela de título" } else { "At the title screen" };
         return (title.to_string(), None);
@@ -82,7 +105,23 @@ fn presence(pt: bool, stage: i32, area: i32, exp: i32, bp: i32) -> (String, Opti
         (place, Some(room)) => format!("{place} – {room}"),
         (place, None) => place.to_string(),
     };
-    (details, Some(format!("EXP {exp} · BP {bp}")))
+    let mode = match mode {
+        0 if clears > 0 => Some("Replay"),
+        0 => Some("Normal"),
+        1 => Some("Bounty"),
+        2 => Some("Scavenger"),
+        3 => Some("Nightmare"),
+        _ => None,
+    };
+    let details = match mode {
+        Some(name) => format!("{details} · {name}"),
+        None => details,
+    };
+    let mut stats = format!("EXP {exp} · BP {bp}");
+    if max_hp > 0 && (0..=max_hp).contains(&hp) && (0..=max_mp).contains(&mp) {
+        stats = format!("HP {hp}/{max_hp} · MP {mp}/{max_mp} · {stats}");
+    }
+    (details, Some(stats))
 }
 
 /// The place (a town, a building) and the room of `area` in `stage`
@@ -201,6 +240,7 @@ const ROOMS: &[(i32, i32, &str, &str)] = &[
     (4, 44, "B4 Upper Sewer", "B4, Esgoto superior"),
     (4, 45, "B4 Reservoir", "B4, Reservatório"),
     (4, 46, "B4 Water Supply", "B4, Abastecimento de água"),
+    (4, 48, "Pod Gantry", "Passarela do pod"),
     (5, 1, "1F Parking Garage", "1F, Estacionamento"),
     (5, 2, "1F Vehicular Airlock", "1F, Eclusa de veículos"),
     (5, 3, "1F Bulwark", "1F, Muralha"),
@@ -238,16 +278,37 @@ const ROOMS: &[(i32, i32, &str, &str)] = &[
 mod tests {
     use super::*;
 
-    /// A room shows with its place, by night as by day; one with no name
-    /// shows the place alone; the title screen has no EXP or BP.
     #[test]
     fn presence_lines() {
+        let mut s = Snapshot {
+            stage: 2,
+            area: 30,
+            hp: 143,
+            max_hp: 155,
+            mp: 101,
+            max_mp: 113,
+            exp: 1200,
+            bp: 3000,
+            ..Snapshot::default()
+        };
         assert_eq!(
-            presence(true, 2, 30, 1200, 3000),
-            ("Dryfield – Motel, Quarto 6".into(), Some("EXP 1200 · BP 3000".into()))
+            presence(true, s),
+            ("Dryfield – Motel, Quarto 6 · Normal".into(), Some("HP 143/155 · MP 101/113 · EXP 1200 · BP 3000".into()))
         );
-        assert_eq!(presence(false, 3, 30, 0, 0).0, "Dryfield (Night) – Motel, Room 6");
-        assert_eq!(presence(false, 4, 36, 0, 0).0, "Shelter");
-        assert_eq!(presence(false, 0, 0, 5, 5), ("At the title screen".into(), None));
+        s.stage = 3;
+        s.clears = 1;
+        assert_eq!(presence(false, s).0, "Dryfield (Night) – Motel, Room 6 · Replay");
+        s.stage = 4;
+        s.area = 48;
+        for (mode, label) in [(1, "Bounty"), (2, "Scavenger"), (3, "Nightmare")] {
+            s.mode = mode;
+            assert_eq!(presence(false, s).0, format!("Shelter – Pod Gantry · {label}"));
+        }
+        s.mode = -1;
+        s.area = 36;
+        s.max_hp = 0;
+        assert_eq!(presence(false, s), ("Shelter".into(), Some("EXP 1200 · BP 3000".into())));
+        s.stage = 0;
+        assert_eq!(presence(false, s), ("At the title screen".into(), None));
     }
 }
