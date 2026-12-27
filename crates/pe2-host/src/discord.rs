@@ -1,5 +1,10 @@
-//! Discord Rich Presence shows the room, mode, HP, MP, EXP, BP and elapsed time.
-//! The game thread publishes a snapshot. Only the worker talks to Discord.
+//! Discord's Rich Presence: while the game runs, Discord shows where the
+//! player is ("Dryfield – Motel, Room 6"), the game mode, their HP, MP, EXP
+//! and BP, and for how long they have played. [general] discord turns it
+//! off; without Discord running nothing happens. Each pad frame the game
+//! thread copies the state (the fork's pad_input.c `pc_presence_snapshot`);
+//! a thread of this module reads that copy and talks to Discord through its
+//! local pipe.
 
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -14,7 +19,7 @@ const APPLICATION_ID: &str = "1565134006784364666";
 /// How often the state is looked at, and Discord tried again when absent.
 const POLL: Duration = Duration::from_secs(15);
 
-/// Matches PcPresence in port/game/presence.c.
+/// Matches PcPresence in the fork's pad_input.c.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct Snapshot {
@@ -39,11 +44,11 @@ static LATEST: OnceLock<Mutex<Snapshot>> = OnceLock::new();
 /// Called on the game thread. Never wait for Discord or read game state
 /// from the worker thread.
 pub fn sample() {
-    if let Some(latest) = LATEST.get() {
-        if let Ok(mut snapshot) = latest.try_lock() {
-            // SAFETY: the game fills one matching struct and retains no pointer.
-            unsafe { pc_presence_snapshot(&mut *snapshot) };
-        }
+    if let Some(latest) = LATEST.get()
+        && let Ok(mut snapshot) = latest.try_lock()
+    {
+        // SAFETY: the game fills one matching struct and retains no pointer.
+        unsafe { pc_presence_snapshot(&mut *snapshot) };
     }
 }
 
