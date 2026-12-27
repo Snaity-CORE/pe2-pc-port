@@ -52,6 +52,9 @@ pub struct Gameplay {
     pub stack_items: Option<bool>,
     /// The pause menu has Save while the player is free to save.
     pub save_anywhere: Option<bool>,
+    /// Clearing the game keeps the carried items, Parasite Energy levels,
+    /// maximum HP and MP and BP into the replay.
+    pub full_new_game_plus: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]

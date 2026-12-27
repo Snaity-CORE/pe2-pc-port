@@ -198,6 +198,15 @@
         { "label": "On", "set": { "gameplay/save_anywhere": "true" } }
       ],
       "defaults": { "gameplay/save_anywhere": "false" }
+    },
+    {
+      "id": "full_new_game_plus", "label": "Full New Game+", "group": "Gameplay",
+      "help": "Clearing the game keeps your carried items, Parasite Energy levels, max HP and MP, and BP into the replay.",
+      "choices": [
+        { "label": "Off", "set": { "gameplay/full_new_game_plus": "false" } },
+        { "label": "On", "set": { "gameplay/full_new_game_plus": "true" } }
+      ],
+      "defaults": { "gameplay/full_new_game_plus": "false" }
     }
   ],
   "groups": [{ "id": "Video" }, { "id": "Controls" }, { "id": "Gameplay" }],

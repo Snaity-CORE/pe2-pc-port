@@ -169,6 +169,13 @@ scale = 4
 # to save: exploring, not in a battle, a scene or a menu. A load starts
 # where the save was made.
 # save_anywhere = false
+# Clearing the game keeps the run into the replay: the items carried (with
+# their loads and the armour and weapon equipped), the Parasite Energy
+# levels, the permanent max HP and MP bonuses and the BP, instead of the
+# game's replay, which sells the items for BP and starts over. EXP is the
+# game's. The item boxes start as a new game's. Set when the game is
+# cleared: a replay save made with it keeps the run either way.
+# full_new_game_plus = false
 
 [cheats]
 # Every weapon hit is a critical hit.

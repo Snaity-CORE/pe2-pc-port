@@ -117,10 +117,10 @@ pub fn modern_movement() -> bool {
 /// bits: 0 modern movement and 1 quick turn (pad_input.c in the fork), 2
 /// fast camera changes, 3 skip the intro, 4 instant text, 5 fast doors, 6
 /// unified boxes, 7 bigger inventory, 8 full inventory to the box, 9
-/// stacked items and 10 save anywhere (they change how many updates a
-/// camera change, the start, a line of dialogue, a door take, what a box or
-/// the inventory holds, or what the pause menu offers); a replay's own,
-/// else the settings'.
+/// stacked items, 10 save anywhere and 11 the full New Game+ (they change
+/// how many updates a camera change, the start, a line of dialogue, a door
+/// take, what a box or the inventory holds, what the pause menu offers, or
+/// what a clear keeps); a replay's own, else the settings'.
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_input_options() -> u32 {
     static REPLAY: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
@@ -136,6 +136,7 @@ pub extern "C" fn pc_input_options() -> u32 {
             | (u32::from(settings::flag(Id::FullToBox)) << 8)
             | (u32::from(settings::flag(Id::StackItems)) << 9)
             | (u32::from(settings::flag(Id::SaveAnywhere)) << 10)
+            | (u32::from(settings::flag(Id::FullNewGamePlus)) << 11)
     })
 }
 
