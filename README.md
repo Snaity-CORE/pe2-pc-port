@@ -117,6 +117,7 @@ Default keys (Controls remaps them):
 | Cross / Circle / Square / Triangle | Z / X / A / S | A / B / X / Y |
 | L1 / R1 / L2 / R2 | Q / W / E / R | LB / RB / LT / RT |
 | Start / Select | Enter / Backspace | Start / Back |
+| R3: reload while aiming (PE2PC's own; the game has no use for R3) | D | Right stick click |
 
 | Key | Does |
 |---|---|

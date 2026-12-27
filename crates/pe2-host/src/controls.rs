@@ -36,7 +36,8 @@ pub const BUTTONS: [PsxButton; 16] = [
     PsxButton { name: "l2", bit: button::L2, key: "KeyE", pad: "LeftTrigger2", label: "L2" },
     PsxButton { name: "r2", bit: button::R2, key: "KeyR", pad: "RightTrigger2", label: "R2" },
     PsxButton { name: "l3", bit: button::L3, key: "", pad: "LeftThumb", label: "L3" },
-    PsxButton { name: "r3", bit: button::R3, key: "", pad: "RightThumb", label: "R3" },
+    // The game has no use for R3: PE2PC makes it reload while aiming (D).
+    PsxButton { name: "r3", bit: button::R3, key: "KeyD", pad: "RightThumb", label: "R3 (reload)" },
 ];
 
 /// Keys with a job of their own (quit, pause, fast-forward, screenshot,
