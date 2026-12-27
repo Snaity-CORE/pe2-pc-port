@@ -184,6 +184,15 @@ scale = 4
 # still caps both totals at 999999.
 # exp_multiplier = 1
 # bp_multiplier = 1
+# Firing spends no ammunition.
+# infinite_ammo = false
+# What the HP and MP a won battle gives back are multiplied by (1 to 100):
+# the MP every battle gives and the bonuses of armour with HP or MP
+# recovery, as the Battle Result shows them. HP and MP stay within their
+# maximum.
+# recovery_multiplier = 1
+# A won battle leaves HP and MP full.
+# restore_after_battle = false
 
 [debug]
 # Record each session's controller input into recordings/ in the data

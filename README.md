@@ -70,8 +70,9 @@ It plays as the console does and adds what a PC can, all optional:
   and loading captions included; mods installed from a .zip in the
   launcher (see [docs/MODDING.md](docs/MODDING.md)). Ready-made mods are
   shared on [GameBanana](https://gamebanana.com/games/26329).
-- **Cheats** (in `pe2.toml`, `[cheats]`): infinite HP or MP, one-hit kills,
-  every hit critical, and EXP and BP multipliers.
+- **Cheats** (in `pe2.toml`, `[cheats]`): infinite HP, MP or ammunition,
+  one-hit kills, every hit critical, EXP, BP and HP/MP recovery multipliers,
+  and full HP and MP after each won battle.
 - **Comfort**: a launcher worked by mouse, keyboard or controller (English,
   Portuguese, French, Spanish, German, Italian or Simplified Chinese — Chinese
   uses a Windows system font, or `fonts/ui_cjk.ttf` next to `pe2.exe`

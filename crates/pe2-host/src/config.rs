@@ -77,6 +77,13 @@ pub struct Cheats {
     pub exp_multiplier: Option<u32>,
     /// What a won battle's BP is multiplied by (default 1).
     pub bp_multiplier: Option<u32>,
+    /// Firing spends no ammunition (default off).
+    pub infinite_ammo: Option<bool>,
+    /// What the HP and MP a won battle gives back are multiplied by: its MP
+    /// and the armour's recovery (default 1).
+    pub recovery_multiplier: Option<u32>,
+    /// A won battle leaves HP and MP full (default off).
+    pub restore_after_battle: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]

@@ -181,6 +181,20 @@ pub extern "C" fn pc_cheat_infinite_mp() -> i32 {
     i32::from(settings::flag(Id::InfiniteMp))
 }
 
+/// Cheats ([cheats] infinite_ammo): firing spends no ammunition
+/// (equipment.c in the fork).
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_cheat_infinite_ammo() -> i32 {
+    i32::from(settings::flag(Id::InfiniteAmmo))
+}
+
+/// Cheats ([cheats] restore_after_battle): a won battle leaves HP and MP
+/// full (ending.c in the fork).
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_cheat_restore_after_battle() -> i32 {
+    i32::from(settings::flag(Id::RestoreAfterBattle))
+}
+
 /// The most a battle's rewards may be multiplied by.
 const MULTIPLIER_MAX: i64 = 100;
 
@@ -196,6 +210,14 @@ pub extern "C" fn pc_cheat_exp_multiplier() -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_cheat_bp_multiplier() -> i32 {
     settings::number(Id::BpMultiplier).clamp(1, MULTIPLIER_MAX) as i32
+}
+
+/// Cheats ([cheats] recovery_multiplier): what the HP and MP a won battle
+/// gives back (its MP and the armour's recovery) are multiplied by, 1 to
+/// 100 (ending.c in the fork).
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_cheat_recovery_multiplier() -> i32 {
+    settings::number(Id::RecoveryMultiplier).clamp(1, MULTIPLIER_MAX) as i32
 }
 
 /// PE2_TRACE=move: the stick (or d-pad) direction, the yaw it asks for,
