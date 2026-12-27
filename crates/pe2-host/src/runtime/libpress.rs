@@ -102,8 +102,26 @@ pub extern "C" fn pcrt_DecDCTReset(mode: i32) {
 /// first word is the MDEC decode command, which gets the output format from
 /// mode (bit 0: 24-bit rather than 15-bit, bit 1: set the mask bit) and is
 /// written back; the data follows it.
+/// When the latest DecDCTin came, in milliseconds since MOVIE_EPOCH (0:
+/// never).
+static LAST_DECODE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static MOVIE_EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+fn movie_ms() -> u64 {
+    MOVIE_EPOCH.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64 + 1
+}
+
+/// Whether a movie is playing: the MDEC decoded a frame in the last half
+/// second (movies decode one every few fields). Fast-forward waits for it
+/// to end (vsync.rs).
+pub fn movie_playing() -> bool {
+    let last = LAST_DECODE_MS.load(std::sync::atomic::Ordering::Relaxed);
+    last != 0 && movie_ms().saturating_sub(last) < 500
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn pcrt_DecDCTin(buf: *mut u32, mode: i32) {
+    LAST_DECODE_MS.store(movie_ms(), std::sync::atomic::Ordering::Relaxed);
     super::hw::wait_mdec_output(std::time::Duration::from_millis(200));
     let _g = irq::guard();
     // SAFETY: the game passes its run-length buffer in PSX RAM.

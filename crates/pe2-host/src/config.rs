@@ -55,6 +55,9 @@ pub struct Gameplay {
     /// Clearing the game keeps the carried items, Parasite Energy levels,
     /// maximum HP and MP and BP into the replay.
     pub full_new_game_plus: Option<bool>,
+    /// How many times faster fast-forward (F3) runs the game: 2 to 4
+    /// (default 2).
+    pub fast_forward_speed: Option<u32>,
 }
 
 #[derive(Debug, Default, Deserialize)]

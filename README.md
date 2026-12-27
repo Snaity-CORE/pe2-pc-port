@@ -122,6 +122,7 @@ Default keys (Controls remaps them):
 |---|---|
 | Alt+Enter | Borderless full screen on and off |
 | P | Pause and resume |
+| F3 | Fast-forward on and off (2× by default, `[gameplay] fast_forward_speed` up to 4×; the music speeds up too, voices and movies keep their own pace) |
 | F8 | Lists the textures on screen, for making mods (in the data folder's `textures-on-screen.txt`) |
 | F9 | Screenshot (in the data folder's `screenshots/`) |
 | F10 | Swap discs by hand (the game normally asks and it happens by itself) |

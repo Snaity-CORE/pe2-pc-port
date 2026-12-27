@@ -190,6 +190,12 @@ impl ApplicationHandler for App {
                     if code == KeyCode::F10 && event.state == ElementState::Pressed && !event.repeat {
                         crate::runtime::cdrom::SWAP_REQUEST.store(true, Ordering::SeqCst);
                     }
+                    if code == KeyCode::F3 && event.state == ElementState::Pressed && !event.repeat {
+                        let on = !crate::runtime::vsync::fast_forward();
+                        crate::runtime::vsync::set_fast_forward(on);
+                        eprintln!("pe2: fast-forward {}", if on { "on" } else { "off" });
+                        self.update_title(Instant::now());
+                    }
                     if code == KeyCode::F9 && event.state == ElementState::Pressed && !event.repeat {
                         save_screenshot();
                     }
@@ -368,7 +374,9 @@ impl App {
         if crate::runtime::irq::PAUSED.load(Ordering::SeqCst) {
             window.set_title(&format!("Parasite Eve II — Paused (P) — {w}×{h} — {renderer}"));
         } else {
-            window.set_title(&format!("Parasite Eve II — {fps:.0} fps — {w}×{h} — {renderer}"));
+            let speed = crate::runtime::vsync::speed();
+            let fast = if speed > 1 { format!(" — Fast-forward {speed}× (F3)") } else { String::new() };
+            window.set_title(&format!("Parasite Eve II — {fps:.0} fps{fast} — {w}×{h} — {renderer}"));
         }
     }
 }

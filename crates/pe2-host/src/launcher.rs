@@ -1558,7 +1558,7 @@ impl Launcher {
                 self.message = Some(format!(
                     "{}: {}",
                     key_label(&name),
-                    lang.t("reserved (Esc, P, F9-F12, Alt)", "reservada (Esc, P, F9-F12, Alt)")
+                    lang.t("reserved (Esc, P, F3, F9-F12, Alt)", "reservada (Esc, P, F3, F9-F12, Alt)")
                 ));
             }
             Some(Some(name)) => {
@@ -1664,8 +1664,8 @@ impl Launcher {
                 } else {
                     card(&mut cols[1], lang.t("Keyboard", "Teclado"), |ui| {
                         ui.label(lang.t(
-                            "Esc, P, F9-F12 and Alt keep their own jobs.",
-                            "Esc, P, F9-F12 e Alt mantêm suas funções.",
+                            "Esc, P, F3, F9-F12 and Alt keep their own jobs.",
+                            "Esc, P, F3, F9-F12 e Alt mantêm suas funções.",
                         ));
                     });
                 }

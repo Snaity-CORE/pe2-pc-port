@@ -176,6 +176,10 @@ scale = 4
 # game's. The item boxes start as a new game's. Set when the game is
 # cleared: a replay save made with it keeps the run either way.
 # full_new_game_plus = false
+# How many times faster F3's fast-forward runs the game, 2 to 4. The music
+# speeds up with it; streamed voices and movies keep their own pace, and a
+# movie plays at normal speed.
+# fast_forward_speed = 2
 
 [cheats]
 # Every weapon hit is a critical hit.

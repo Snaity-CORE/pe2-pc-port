@@ -19,6 +19,10 @@ use super::hw::{self, Hw};
 /// Options; on by default).
 pub fn enabled() -> bool {
     static FORCED: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    // Fast-forward already brings frames at the display's rate or faster.
+    if crate::runtime::vsync::speed() > 1 {
+        return false;
+    }
     FORCED
         .get_or_init(|| std::env::var("PE2_INTERPOLATION").ok().map(|v| v.trim() != "0"))
         .unwrap_or_else(|| crate::settings::flag(crate::settings::Id::Interpolation))

@@ -39,9 +39,10 @@ pub const BUTTONS: [PsxButton; 16] = [
     PsxButton { name: "r3", bit: button::R3, key: "", pad: "RightThumb", label: "R3" },
 ];
 
-/// Keys with a job of their own (quit, pause, screenshot, disc swap,
-/// marker, GPU dump, and Alt for full screen): never mapped to buttons.
-pub const RESERVED_KEYS: [&str; 8] = ["Escape", "KeyP", "F9", "F10", "F11", "F12", "AltLeft", "AltRight"];
+/// Keys with a job of their own (quit, pause, fast-forward, screenshot,
+/// disc swap, marker, GPU dump, and Alt for full screen): never mapped to
+/// buttons.
+pub const RESERVED_KEYS: [&str; 9] = ["Escape", "KeyP", "F3", "F9", "F10", "F11", "F12", "AltLeft", "AltRight"];
 
 /// Keys a button can be mapped to.
 const KEYS: &[KeyCode] = {
@@ -53,7 +54,7 @@ const KEYS: &[KeyCode] = {
         NumpadAdd, NumpadSubtract, NumpadMultiply, NumpadDivide, NumpadDecimal, NumpadEnter, ArrowUp, ArrowDown,
         ArrowLeft, ArrowRight, Enter, Space, Backspace, Tab, ShiftLeft, ShiftRight, ControlLeft, ControlRight, Comma,
         Period, Slash, Semicolon, Quote, BracketLeft, BracketRight, Minus, Equal, Backquote, Backslash, Insert, Delete,
-        Home, End, PageUp, PageDown, F1, F2, F3, F4, F5, F6, F7, F8,
+        Home, End, PageUp, PageDown, F1, F2, F4, F5, F6, F7, F8,
     ]
 };
 
