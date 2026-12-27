@@ -854,3 +854,53 @@ analog sticks and triggers.'''
 text = '''
 Movimento, vibrazione, levette
 e grilletti.'''
+
+# The Options' Mods actions, as the launcher's Mods screen (settings.rs).
+
+[[string]]
+original = 'Find mods on GameBanana'
+text = 'Trova mod su GameBanana'
+
+[[string]]
+original = 'Install a mod (.zip)'
+text = 'Installa una mod (.zip)'
+
+[[string]]
+original = 'Import a language'
+text = 'Importa una lingua'
+
+[[string]]
+original = 'Open the mods folder'
+text = 'Apri la cartella delle mod'
+
+[[string]]
+original = '''
+Opens GameBanana's page in your
+browser: download a mod's .zip.'''
+text = '''
+Apre GameBanana nel browser:
+scarica lo .zip di una mod.'''
+
+[[string]]
+original = '''
+Choose a mod's .zip to install it.
+Restart to use it.'''
+text = '''
+Scegli lo .zip di una mod.
+Riavvia per usarla.'''
+
+[[string]]
+original = '''
+Your own European or Japanese
+discs, made into a mod.'''
+text = '''
+I tuoi dischi europei o
+giapponesi, resi una mod.'''
+
+[[string]]
+original = 'Opens the folder the mods are in.'
+text = 'Apre la cartella delle mod.'
+
+[[string]]
+original = 'Installed:'
+text = 'Installata:'

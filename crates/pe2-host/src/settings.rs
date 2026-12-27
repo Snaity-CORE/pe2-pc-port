@@ -688,6 +688,8 @@ pub fn texts() -> Vec<&'static str> {
     out.extend(CATEGORY_HELP);
     out.extend(RESTART_TEXTS);
     out.extend(MODS_TEXTS);
+    out.extend(MODS_ACTIONS.iter().flat_map(|a| [a.label(), a.help()]));
+    out.push("Installed:");
     out.extend(BINDING_TEXTS);
     out.extend(BINDING_HEADERS);
     out.extend(BINDING_TEXTS[..2].iter().map(|t| leak(&t.to_uppercase())));
@@ -731,7 +733,7 @@ pub extern "C" fn pc_options_category(category: i32, title: i32) -> *const u8 {
 pub extern "C" fn pc_options_count(category: i32) -> i32 {
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
-        return mods_menu().rows.len() as i32 + 1;
+        return (mods_first() + mods_menu().rows.len()) as i32;
     }
     if let Some(device) = binding_device(category) {
         return binding_count(device);
@@ -744,9 +746,10 @@ pub extern "C" fn pc_options_count(category: i32) -> i32 {
 pub extern "C" fn pc_options_label(category: i32, row: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
-        return match row {
-            0 => text(MODS_TEXTS[MODS_USE]),
-            _ => mods_menu().rows.get(row as usize - 1).map_or_else(|| text(""), |m| text(&m.name)),
+        return match mods_row(row) {
+            ModsRow::Use => text(MODS_TEXTS[MODS_USE]),
+            ModsRow::Action(a) => text(a.label()),
+            ModsRow::Mod(k) => mods_menu().rows.get(k).map_or_else(|| text(""), |m| text(&m.name)),
         };
     }
     if let Some(device) = binding_device(category) {
@@ -767,9 +770,13 @@ pub extern "C" fn pc_options_category_help(category: i32) -> *const u8 {
 pub extern "C" fn pc_options_help(category: i32, row: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
-        return match row {
-            0 => text(MODS_TEXTS[MODS_USE_HELP]),
-            _ => mods_menu().rows.get(row as usize - 1).map_or_else(
+        return match mods_row(row) {
+            ModsRow::Use => text(MODS_TEXTS[MODS_USE_HELP]),
+            ModsRow::Action(a) => match mods_status(a) {
+                Some(status) => text(&format!("{}\n{status}", crate::mods::strings::translated(a.help()))),
+                None => text(a.help()),
+            },
+            ModsRow::Mod(k) => mods_menu().rows.get(k).map_or_else(
                 || text(""),
                 |m| {
                     let hint = crate::mods::strings::translated(MODS_TEXTS[MODS_MOVE_HELP]);
@@ -790,9 +797,12 @@ pub extern "C" fn pc_options_help(category: i32, row: i32) -> *const u8 {
 pub extern "C" fn pc_options_choice(category: i32, row: i32, choice: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
-        let on = match mods_row_on(row) {
-            Some(on) => on,
-            None => return std::ptr::null(),
+        let on = match mods_row(row) {
+            ModsRow::Action(a) => return if choice < 0 { text(if mods_busy(a) { "..." } else { "" }) } else { std::ptr::null() },
+            _ => match mods_row_on(row) {
+                Some(on) => on,
+                None => return std::ptr::null(),
+            },
         };
         let c = if choice < 0 { usize::from(on) } else { choice as usize };
         return ON_OFF.get(c).map_or(std::ptr::null(), |ch| text(ch.0));
@@ -813,9 +823,10 @@ pub extern "C" fn pc_options_needs_restart(category: i32, row: i32, ever: i32) -
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
         let m = mods_menu();
-        return i32::from(match row {
-            0 => ever != 0 || m.use_now != m.use_start,
-            _ => m.rows.get(row as usize - 1).is_some_and(|r| ever != 0 || r.now != r.start || r.was_at != row as usize - 1),
+        return i32::from(match mods_row(row) {
+            ModsRow::Use => ever != 0 || m.use_now != m.use_start,
+            ModsRow::Action(_) => false,
+            ModsRow::Mod(k) => m.rows.get(k).is_some_and(|r| ever != 0 || r.now != r.start || r.was_at != k),
         });
     }
     let Some(&i) = rows(defs(category)).get(row as usize) else { return 0 };
@@ -836,10 +847,11 @@ pub extern "C" fn pc_options_change(category: i32, row: i32, delta: i32) {
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
         let mut m = mods_menu();
-        match row {
-            0 => m.use_now = !m.use_now,
-            _ => {
-                if let Some(r) = m.rows.get_mut(row as usize - 1) {
+        match mods_row(row) {
+            ModsRow::Use => m.use_now = !m.use_now,
+            ModsRow::Action(_) => {}
+            ModsRow::Mod(k) => {
+                if let Some(r) = m.rows.get_mut(k) {
                     r.now = !r.now;
                 }
             }
@@ -1133,6 +1145,11 @@ pub extern "C" fn pc_options_activate(category: i32, row: i32) {
     if let Some(device) = binding_device(category) {
         binding_change(device, row);
     }
+    if category == MODS_CATEGORY
+        && let ModsRow::Action(a) = mods_row(row)
+    {
+        mods_activate(a);
+    }
 }
 
 /// Writes the keys and controller buttons changed here into pe2.toml's
@@ -1219,10 +1236,10 @@ fn mods_menu() -> std::sync::MutexGuard<'static, ModsMenu> {
 /// A mods row's on or off ("Use mods" first), None past the last.
 fn mods_row_on(row: i32) -> Option<bool> {
     let m = mods_menu();
-    match row {
-        0 => Some(m.use_now),
-        _ if row > 0 => m.rows.get(row as usize - 1).map(|r| r.now),
-        _ => None,
+    match mods_row(row) {
+        ModsRow::Use => Some(m.use_now),
+        ModsRow::Mod(k) => m.rows.get(k).map(|r| r.now),
+        ModsRow::Action(_) => None,
     }
 }
 
@@ -1253,17 +1270,184 @@ fn save_mods(m: &ModsMenu) -> Result<(), String> {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_move(category: i32, row: i32, delta: i32) -> i32 {
     let _g = crate::runtime::irq::guard();
-    if category != MODS_CATEGORY || row < 1 {
+    let ModsRow::Mod(from) = mods_row(row) else { return -1 };
+    if category != MODS_CATEGORY {
         return -1;
     }
     let mut m = mods_menu();
-    let from = row as usize - 1;
     let to = from as i32 + delta.signum();
     if from >= m.rows.len() || to < 0 || to as usize >= m.rows.len() {
         return -1;
     }
     m.rows.swap(from, to as usize);
-    to + 1
+    (mods_first() as i32) + to
+}
+
+// ---- the Mods category's actions: the launcher's Mods screen, for those
+// who never see it (RecompLauncher starts the game itself, #53) ----
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ModsAction {
+    GameBanana,
+    Install,
+    Import,
+    Folder,
+}
+
+impl ModsAction {
+    fn label(self) -> &'static str {
+        match self {
+            ModsAction::GameBanana => "Find mods on GameBanana",
+            ModsAction::Install => "Install a mod (.zip)",
+            ModsAction::Import => "Import a language",
+            ModsAction::Folder => "Open the mods folder",
+        }
+    }
+
+    fn help(self) -> &'static str {
+        match self {
+            ModsAction::GameBanana => "Opens GameBanana's page in your\nbrowser: download a mod's .zip.",
+            ModsAction::Install => "Choose a mod's .zip to install it.\nRestart to use it.",
+            ModsAction::Import => "Your own European or Japanese\ndiscs, made into a mod.",
+            ModsAction::Folder => "Opens the folder the mods are in.",
+        }
+    }
+}
+
+const MODS_ACTIONS: [ModsAction; 4] = [ModsAction::GameBanana, ModsAction::Install, ModsAction::Import, ModsAction::Folder];
+
+/// The actions shown: Import only where the language importer is installed.
+fn mods_actions() -> Vec<ModsAction> {
+    MODS_ACTIONS.into_iter().filter(|&a| a != ModsAction::Import || importer().is_some()).collect()
+}
+
+/// The language importer next to pe2.exe, if it is there (as the launcher
+/// finds it).
+fn importer() -> Option<std::path::PathBuf> {
+    let name = if cfg!(windows) { "pe2-lang-import.exe" } else { "pe2-lang-import" };
+    let me = std::env::current_exe().ok()?;
+    Some(me.parent()?.join(name)).filter(|p| p.is_file())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ModsRow {
+    Use,
+    Action(ModsAction),
+    Mod(usize),
+}
+
+/// The row the mods start at: after "Use mods" and the actions.
+fn mods_first() -> usize {
+    1 + mods_actions().len()
+}
+
+fn mods_row(row: i32) -> ModsRow {
+    let actions = mods_actions();
+    match row {
+        r if r <= 0 => ModsRow::Use,
+        r if (r as usize) <= actions.len() => ModsRow::Action(actions[r as usize - 1]),
+        r => ModsRow::Mod(r as usize - 1 - actions.len()),
+    }
+}
+
+/// What an action is doing, and its last result.
+type ModsJob = (Option<ModsAction>, Option<(ModsAction, String)>);
+static MODS_JOB: std::sync::Mutex<ModsJob> = std::sync::Mutex::new((None, None));
+
+fn mods_busy(a: ModsAction) -> bool {
+    MODS_JOB.lock().unwrap().0 == Some(a)
+}
+
+fn mods_status(a: ModsAction) -> Option<String> {
+    MODS_JOB.lock().unwrap().1.as_ref().filter(|s| s.0 == a).map(|s| s.1.clone())
+}
+
+fn mods_finish(a: ModsAction, status: Option<String>) {
+    let mut job = MODS_JOB.lock().unwrap();
+    job.0 = None;
+    job.1 = status.map(|s| (a, s));
+    drop(job);
+    mods_reload();
+}
+
+/// Confirm on an action's row.
+fn mods_activate(a: ModsAction) {
+    let mut job = MODS_JOB.lock().unwrap();
+    if job.0.is_some() {
+        return;
+    }
+    let failed = move |e: String| eprintln!("pe2: mods: {e}");
+    match a {
+        ModsAction::GameBanana => crate::paths::open_url(MODS_PAGE, failed),
+        ModsAction::Folder => {
+            let dir = crate::mods::mods_dir();
+            let _ = std::fs::create_dir_all(&dir);
+            crate::paths::open_dir(dir, failed);
+        }
+        ModsAction::Install => {
+            job.0 = Some(a);
+            std::thread::spawn(move || {
+                let zip = rfd::FileDialog::new().add_filter("Mod (.zip)", &["zip"]).pick_file();
+                let status = zip.map(|zip| match crate::mods::install::install_zip(&zip) {
+                    Ok(dir) => format!(
+                        "{} {}",
+                        crate::mods::strings::translated("Installed:"),
+                        dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                    ),
+                    Err(e) => e,
+                });
+                mods_finish(a, status);
+            });
+        }
+        ModsAction::Import => {
+            let Some(importer) = importer() else { return };
+            use std::process::Stdio;
+            let mut command = std::process::Command::new(importer);
+            command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+            if let Ok(me) = std::env::current_exe() {
+                command.arg("--pe2").arg(me);
+            }
+            match command.spawn() {
+                Ok(mut child) => {
+                    job.0 = Some(a);
+                    std::thread::spawn(move || {
+                        let _ = child.wait();
+                        mods_finish(a, None);
+                    });
+                }
+                Err(e) => eprintln!("pe2: mods: {e}"),
+            }
+        }
+    }
+}
+
+const MODS_PAGE: &str = "https://gamebanana.com/games/26329";
+
+/// The installed mods read again (after an install or an import): the
+/// changes made here stay, and a new mod waits for a restart.
+fn mods_reload() {
+    let mut m = mods_menu();
+    let installed = crate::mods::installed();
+    for new in installed.into_iter().take(MODS_MAX) {
+        if m.rows.iter().any(|r| r.dir == new.dir) {
+            continue;
+        }
+        let about: Vec<String> = [new.author.clone(), new.description.clone()].into_iter().flatten().collect();
+        let at = m.rows.len();
+        m.rows.push(ModRow {
+            name: match &new.version {
+                Some(v) => format!("{} {v}", new.name),
+                None => new.name.clone(),
+            },
+            about: about.join(" - "),
+            // Not running: on waits for a restart.
+            start: false,
+            now: new.enabled,
+            // Last, as if it had been there: the order stays as it was.
+            was_at: at,
+            dir: new.dir,
+        });
+    }
 }
 
 #[cfg(test)]
