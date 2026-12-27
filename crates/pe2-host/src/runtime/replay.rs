@@ -323,6 +323,7 @@ fn exit_later() {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_pad_frame() {
     let _g = super::irq::guard();
+    crate::discord::sample();
     let mut s = STATE.lock().unwrap();
     if matches!(s.mode, Mode::Off) {
         return;

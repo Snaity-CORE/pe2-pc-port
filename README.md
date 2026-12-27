@@ -77,7 +77,7 @@ It plays as the console does and adds what a PC can, all optional:
   uses a Windows system font, or `fonts/ui_cjk.ttf` next to `pe2.exe`
   elsewhere), remappable keys and controller buttons, pause, screenshots,
   borderless full screen, and Discord showing where you are in the game,
-  with your EXP and BP.
+  with your game mode, HP, MP, EXP and BP.
 
 Memory cards are raw `.mcd` images, so saves move both ways with DuckStation.
 
