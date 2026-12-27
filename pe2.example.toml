@@ -169,6 +169,17 @@ scale = 4
 # to save: exploring, not in a battle, a scene or a menu. A load starts
 # where the save was made.
 # save_anywhere = false
+# Clearing the game keeps the run into the replay: the items carried (with
+# their loads and the armour and weapon equipped), the Parasite Energy
+# levels, the permanent max HP and MP bonuses and the BP, instead of the
+# game's replay, which sells the items for BP and starts over. EXP is the
+# game's. The item boxes start as a new game's. Set when the game is
+# cleared: a replay save made with it keeps the run either way.
+# full_new_game_plus = false
+# How many times faster F3's fast-forward runs the game, 2 to 4. The music
+# speeds up with it; streamed voices and movies keep their own pace, and a
+# movie plays at normal speed.
+# fast_forward_speed = 2
 
 [cheats]
 # Every weapon hit is a critical hit.
@@ -184,6 +195,15 @@ scale = 4
 # still caps both totals at 999999.
 # exp_multiplier = 1
 # bp_multiplier = 1
+# Firing spends no ammunition.
+# infinite_ammo = false
+# What the HP and MP a won battle gives back are multiplied by (1 to 100):
+# the MP every battle gives and the bonuses of armour with HP or MP
+# recovery, as the Battle Result shows them. HP and MP stay within their
+# maximum.
+# recovery_multiplier = 1
+# A won battle leaves HP and MP full.
+# restore_after_battle = false
 
 [debug]
 # Record each session's controller input into recordings/ in the data

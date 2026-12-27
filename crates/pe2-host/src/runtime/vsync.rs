@@ -2,7 +2,7 @@
 //! interrupt masking (libapi EnterCriticalSection / ExitCriticalSection).
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -12,6 +12,38 @@ use super::{call_psx, irq};
 const FIELD: Duration = Duration::from_nanos(16_683_350);
 /// NTSC horizontal line rate.
 const HSYNC_HZ: f64 = 15_734.264;
+
+/// Fast-forward (F3, [gameplay] fast_forward_speed): while on, blanks come
+/// that many times as often and the lines the game counts between them pass
+/// as quickly, so the game, its animations and its sequenced music all run
+/// faster. The sound card still plays at its own rate (no change of pitch),
+/// and the CD keeps its timing: streamed voices and movies stay real time,
+/// and while a movie plays the game runs at its own speed.
+static FAST_FORWARD: AtomicBool = AtomicBool::new(false);
+
+/// Turns fast-forward on or off.
+pub fn set_fast_forward(on: bool) {
+    FAST_FORWARD.store(on, Ordering::SeqCst);
+}
+
+/// Whether fast-forward is on (whether or not a movie holds it back).
+pub fn fast_forward() -> bool {
+    FAST_FORWARD.load(Ordering::SeqCst)
+}
+
+/// How many times faster than the console the game runs now.
+pub fn speed() -> u32 {
+    if FAST_FORWARD.load(Ordering::SeqCst) && !super::libpress::movie_playing() {
+        crate::config::get().gameplay.fast_forward_speed.unwrap_or(2).clamp(2, 4)
+    } else {
+        1
+    }
+}
+
+/// One field at the current speed.
+fn field() -> Duration {
+    FIELD / speed()
+}
 
 static VBLANKS: AtomicU32 = AtomicU32::new(0);
 static CALLBACK: AtomicU32 = AtomicU32::new(0);
@@ -84,10 +116,10 @@ fn schedule_vblank(at: Instant) {
             super::stubs::refresh_pads();
             super::scan_images();
             // Keep the field rate regardless of delivery latency.
-            let mut next = at + FIELD;
+            let mut next = at + field();
             let now = Instant::now();
             if next < now {
-                next = now + FIELD; // fell far behind (debugger, stall): resync
+                next = now + field(); // fell far behind (debugger, stall): resync
             }
             if super::trace("spu") && now - at > FIELD * 3 {
                 eprintln!("[spu {:8.3}] vblank delivered {} ms late", super::spu::stamp(), (now - at).as_millis());
@@ -132,7 +164,7 @@ pub fn before_blank(at: Instant, window: Duration) -> Instant {
 }
 
 fn hsyncs_since(at: Instant) -> i32 {
-    (at.elapsed().as_secs_f64() * HSYNC_HZ) as i32
+    (at.elapsed().as_secs_f64() * HSYNC_HZ * f64::from(speed())) as i32
 }
 
 /// Lines a field holds, counted whole by field_lines.

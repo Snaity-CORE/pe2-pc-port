@@ -445,7 +445,7 @@ fn translations() -> &'static [HashMap<String, String>] {
 
 /// The [gameplay] options (quality of life), all off by default: each key,
 /// and its label in English and Portuguese, in GAMEPLAY_CARDS' groups.
-const GAMEPLAY: [(&str, &str, &str); 9] = [
+const GAMEPLAY: [(&str, &str, &str); 10] = [
     ("fast_camera_changes", "Fast camera changes", "Troca de câmera rápida"),
     ("fast_doors", "Fast doors", "Portas rápidas"),
     ("instant_text", "Instant text", "Texto instantâneo"),
@@ -455,11 +455,20 @@ const GAMEPLAY: [(&str, &str, &str); 9] = [
     ("full_to_box", "Full inventory to the box", "Inventário cheio vai pro baú"),
     ("stack_items", "Stack identical items", "Empilhar itens iguais"),
     ("save_anywhere", "Save anywhere (pause menu)", "Salvar em qualquer lugar (pausa)"),
+    (
+        "full_new_game_plus",
+        "Full New Game+ (keep items, PE levels, max HP/MP and BP)",
+        "Novo Jogo+ completo (mantém itens, PE, HP/MP máx. e BP)",
+    ),
 ];
 
 /// GAMEPLAY's groups: a title (English, Portuguese) and how many options.
-const GAMEPLAY_CARDS: [(&str, &str, usize); 3] =
-    [("Faster play", "Jogo mais rápido", 4), ("Items and boxes", "Itens e baús", 4), ("Saving", "Salvar", 1)];
+const GAMEPLAY_CARDS: [(&str, &str, usize); 4] = [
+    ("Faster play", "Jogo mais rápido", 4),
+    ("Items and boxes", "Itens e baús", 4),
+    ("Saving", "Salvar", 1),
+    ("New Game+", "Novo Jogo+", 1),
+];
 
 /// pe2.toml's options, as the launcher edits them.
 #[derive(Clone)]
@@ -1549,7 +1558,7 @@ impl Launcher {
                 self.message = Some(format!(
                     "{}: {}",
                     key_label(&name),
-                    lang.t("reserved (Esc, P, F9-F12, Alt)", "reservada (Esc, P, F9-F12, Alt)")
+                    lang.t("reserved (Esc, P, F3, F9-F12, Alt)", "reservada (Esc, P, F3, F9-F12, Alt)")
                 ));
             }
             Some(Some(name)) => {
@@ -1655,8 +1664,8 @@ impl Launcher {
                 } else {
                     card(&mut cols[1], lang.t("Keyboard", "Teclado"), |ui| {
                         ui.label(lang.t(
-                            "Esc, P, F9-F12 and Alt keep their own jobs.",
-                            "Esc, P, F9-F12 e Alt mantêm suas funções.",
+                            "Esc, P, F3, F9-F12 and Alt keep their own jobs.",
+                            "Esc, P, F3, F9-F12 e Alt mantêm suas funções.",
                         ));
                     });
                 }

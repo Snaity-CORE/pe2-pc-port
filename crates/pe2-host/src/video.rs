@@ -41,8 +41,8 @@ pub mod button {
 /// The buttons a key presses ([input.keyboard] in pe2.toml; see
 /// controls.rs).
 fn key_to_button(key: KeyCode) -> Option<u16> {
-    static MAP: std::sync::OnceLock<Vec<(KeyCode, u16)>> = std::sync::OnceLock::new();
-    let bits = MAP.get_or_init(crate::controls::keyboard).iter().filter(|(k, _)| *k == key).fold(0, |a, (_, b)| a | b);
+    // Read each time: the Options' Keyboard page changes it.
+    let bits = crate::controls::keyboard().iter().filter(|(k, _)| *k == key).fold(0, |a, (_, b)| a | b);
     (bits != 0).then_some(bits)
 }
 
@@ -163,6 +163,12 @@ impl ApplicationHandler for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(code) = event.physical_key {
+                    // The Options' Keyboard page waits for a key: it takes
+                    // this one (Esc gives up), and the game sees none.
+                    if event.state == ElementState::Pressed && !event.repeat && crate::controls::capture_key(code) {
+                        PAD1_BUTTONS.store(0, Ordering::SeqCst);
+                        return;
+                    }
                     // Alt+Enter: full screen on or off (Enter is also Start:
                     // not passed to the pad while Alt is held).
                     if self.alt && matches!(code, KeyCode::Enter | KeyCode::NumpadEnter) {
@@ -189,6 +195,12 @@ impl ApplicationHandler for App {
                     }
                     if code == KeyCode::F10 && event.state == ElementState::Pressed && !event.repeat {
                         crate::runtime::cdrom::SWAP_REQUEST.store(true, Ordering::SeqCst);
+                    }
+                    if code == KeyCode::F3 && event.state == ElementState::Pressed && !event.repeat {
+                        let on = !crate::runtime::vsync::fast_forward();
+                        crate::runtime::vsync::set_fast_forward(on);
+                        eprintln!("pe2: fast-forward {}", if on { "on" } else { "off" });
+                        self.update_title(Instant::now());
                     }
                     if code == KeyCode::F9 && event.state == ElementState::Pressed && !event.repeat {
                         save_screenshot();
@@ -368,7 +380,9 @@ impl App {
         if crate::runtime::irq::PAUSED.load(Ordering::SeqCst) {
             window.set_title(&format!("Parasite Eve II — Paused (P) — {w}×{h} — {renderer}"));
         } else {
-            window.set_title(&format!("Parasite Eve II — {fps:.0} fps — {w}×{h} — {renderer}"));
+            let speed = crate::runtime::vsync::speed();
+            let fast = if speed > 1 { format!(" — Fast-forward {speed}× (F3)") } else { String::new() };
+            window.set_title(&format!("Parasite Eve II — {fps:.0} fps{fast} — {w}×{h} — {renderer}"));
         }
     }
 }

@@ -70,8 +70,9 @@ It plays as the console does and adds what a PC can, all optional:
   and loading captions included; mods installed from a .zip in the
   launcher (see [docs/MODDING.md](docs/MODDING.md)). Ready-made mods are
   shared on [GameBanana](https://gamebanana.com/games/26329).
-- **Cheats** (in `pe2.toml`, `[cheats]`): infinite HP or MP, one-hit kills,
-  every hit critical, and EXP and BP multipliers.
+- **Cheats** (in `pe2.toml`, `[cheats]`): infinite HP, MP or ammunition,
+  one-hit kills, every hit critical, EXP, BP and HP/MP recovery multipliers,
+  and full HP and MP after each won battle.
 - **Comfort**: a launcher worked by mouse, keyboard or controller (English,
   Portuguese, French, Spanish, German, Italian or Simplified Chinese — Chinese
   uses a Windows system font, or `fonts/ui_cjk.ttf` next to `pe2.exe`
@@ -116,15 +117,17 @@ Default keys (Controls remaps them):
 | Cross / Circle / Square / Triangle | Z / X / A / S | A / B / X / Y |
 | L1 / R1 / L2 / R2 | Q / W / E / R | LB / RB / LT / RT |
 | Start / Select | Enter / Backspace | Start / Back |
+| R3: reload while aiming (PE2PC's own; the game has no use for R3) | D | Right stick click |
 
 | Key | Does |
 |---|---|
 | Alt+Enter | Borderless full screen on and off |
 | P | Pause and resume |
+| F3 | Fast-forward on and off (2× by default, `[gameplay] fast_forward_speed` up to 4×; the music speeds up too, voices and movies keep their own pace) |
 | F8 | Lists the textures on screen, for making mods (in the data folder's `textures-on-screen.txt`) |
 | F9 | Screenshot (in the data folder's `screenshots/`) |
 | F10 | Swap discs by hand (the game normally asks and it happens by itself) |
-| Esc (or Start + Select on a controller) | Pause menu, in the game's own windows: resume, options (video, audio, controls and cheats, saved to pe2.toml), quit to the title screen, quit the game (asks first, unless turned off in Settings) |
+| Esc (or Start + Select on a controller) | Pause menu, in the game's own windows: resume, options (the game's own, video, audio, controls with the sticks and triggers, keyboard and controller mapping, gameplay, cheats and mods, saved to pe2.toml; the same list as the title screen's Configuration and the game menu's Options, and it offers to restart when a change needs it), quit to the title screen, quit the game (asks first, unless turned off in Settings) |
 
 ### Where your files go
 

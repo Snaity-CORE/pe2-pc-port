@@ -221,6 +221,10 @@ original = 'Save anywhere'
 text = 'Sauvegarde libre'
 
 [[string]]
+original = 'Full New Game+'
+text = 'Nouv. partie+ complète'
+
+[[string]]
 original = 'Always critical'
 text = 'Coups critiques'
 
@@ -235,6 +239,18 @@ text = 'Tuer en un coup'
 [[string]]
 original = 'Infinite MP'
 text = 'MP infinis'
+
+[[string]]
+original = 'Infinite ammo'
+text = 'Munitions infinies'
+
+[[string]]
+original = 'HP/MP recovery'
+text = 'Récup. PV/PM'
+
+[[string]]
+original = 'Restore after battle'
+text = 'Soin après combat'
 
 # The P.Energy panel's "Lv." and element names (the game's menu, as text
 # and redrawn pictures above the console's resolution).
@@ -257,3 +273,634 @@ text = 'EAU'
 [[string]]
 original = 'EARTH'
 text = 'TERRE'
+
+# The Options' Game category: the game's own options (the fork's src/main/pc/menu.c).
+
+[[string]]
+original = 'Game'
+text = 'Jeu'
+
+[[string]]
+original = 'GAME'
+text = 'JEU'
+
+[[string]]
+original = 'Sound'
+text = 'Son'
+
+[[string]]
+original = 'Stereo'
+text = 'Stéréo'
+
+[[string]]
+original = 'Mono'
+text = 'Mono'
+
+[[string]]
+original = 'Music'
+text = 'Musique'
+
+[[string]]
+original = 'Cursor'
+text = 'Curseur'
+
+[[string]]
+original = 'Memory'
+text = 'Mémoire'
+
+[[string]]
+original = 'Standard'
+text = 'Standard'
+
+# The help box of the game's menu, under the Options (settings.rs, the fork's src/main/pc/menu.c).
+
+[[string]]
+original = '''
+The game's own options: sound,
+music, cursor and vibration.'''
+text = '''
+Les options du jeu : son,
+musique, curseur et vibration.'''
+
+[[string]]
+original = 'Stereo or mono sound.'
+text = 'Son stéréo ou mono.'
+
+[[string]]
+original = "The music's volume."
+text = 'Le volume de la musique.'
+
+[[string]]
+original = '''
+Memory: the menus' cursor stays
+where it was left.'''
+text = '''
+Mémoire : le curseur des menus
+reste où il était.'''
+
+[[string]]
+original = '''
+Whether the game makes the
+controller vibrate.'''
+text = '''
+Si le jeu fait vibrer
+la manette.'''
+
+[[string]]
+original = 'Resolution, filters, 16:9 and full screen.'
+text = 'Résolution, filtres, 16:9, plein écran.'
+
+[[string]]
+original = "The sound's volume."
+text = 'Le volume du son.'
+
+
+[[string]]
+original = "PE2PC's quality-of-life changes."
+text = 'Les améliorations de confort de PE2PC.'
+
+[[string]]
+original = 'Cheats. Off by default.'
+text = 'Triches. Désactivées par défaut.'
+
+[[string]]
+original = '''
+How sharp the game is drawn,
+as a multiple of the console's.'''
+text = '''
+La netteté de l'image, en
+multiple de celle de la console.'''
+
+[[string]]
+original = '''
+Draws frames in between:
+60 fps motion.'''
+text = '''
+Dessine des images intermédiaires :
+mouvement à 60 i/s.'''
+
+[[string]]
+original = "Smooths the 3D models' textures."
+text = 'Lisse les textures des modèles 3D.'
+
+[[string]]
+original = "Smooths the rooms' backgrounds."
+text = 'Lisse les décors des pièces.'
+
+[[string]]
+original = '''
+Scanlines and the glow of a
+CRT television.'''
+text = '''
+Lignes de balayage et lueur
+d'une télévision CRT.'''
+
+[[string]]
+original = '''
+Scales by whole numbers only:
+even pixels, black borders.'''
+text = '''
+Agrandit par nombres entiers :
+pixels égaux, bords noirs.'''
+
+[[string]]
+original = '''
+Shows more of each room to
+the sides, for 16:9 screens.'''
+text = '''
+Montre plus de chaque pièce sur
+les côtés, pour écrans 16:9.'''
+
+[[string]]
+original = 'Borderless full screen.'
+text = 'Plein écran sans bordure.'
+
+[[string]]
+original = '''
+Redraws the menus' font and
+captions in high definition.'''
+text = '''
+Redessine la police des menus et
+les légendes en haute définition.'''
+
+[[string]]
+original = '''
+Tank: up walks forward. Modern:
+where you point, from the camera.'''
+text = '''
+Tank : haut avance. Moderne :
+vers où vous pointez, selon la caméra.'''
+
+[[string]]
+original = '''
+Down and run together turn
+Aya around.'''
+text = '''
+Bas et courir ensemble font
+faire demi-tour à Aya.'''
+
+[[string]]
+original = 'Lets the controller vibrate.'
+text = 'Laisse la manette vibrer.'
+
+[[string]]
+original = '''
+Cuts between camera angles
+without waiting.'''
+text = '''
+Change d'angle de caméra
+sans attendre.'''
+
+[[string]]
+original = '''
+Starts at the title screen,
+without the opening movies.'''
+text = '''
+Démarre à l'écran titre,
+sans les vidéos d'ouverture.'''
+
+[[string]]
+original = '''
+Shows each message whole
+at once.'''
+text = '''
+Affiche chaque message en
+entier d'un coup.'''
+
+[[string]]
+original = '''
+Shortens the door animations
+between rooms.'''
+text = '''
+Raccourcit les animations de porte
+entre les pièces.'''
+
+[[string]]
+original = '''
+Every item box holds the
+same items.'''
+text = '''
+Chaque coffre contient les
+mêmes objets.'''
+
+[[string]]
+original = 'More rows in the inventory.'
+text = "Plus de lignes dans l'inventaire."
+
+[[string]]
+original = '''
+With a full inventory, a picked
+up item goes to the box.'''
+text = '''
+Inventaire plein : l'objet
+ramassé va au coffre.'''
+
+[[string]]
+original = 'Items of a kind share one row.'
+text = 'Les objets identiques partagent une ligne.'
+
+[[string]]
+original = '''
+Save from this pause menu,
+wherever you are.'''
+text = '''
+Sauvegardez depuis le menu pause,
+où que vous soyez.'''
+
+[[string]]
+original = '''
+A replay keeps the items, PE,
+maximum HP and MP and the BP.'''
+text = '''
+La nouvelle partie garde objets,
+PE, PV et PM max et les BP.'''
+
+[[string]]
+original = 'Every hit is a critical hit.'
+text = 'Chaque coup est critique.'
+
+[[string]]
+original = 'Aya takes no damage.'
+text = 'Aya ne subit aucun dégât.'
+
+[[string]]
+original = 'Every enemy falls in one hit.'
+text = 'Chaque ennemi tombe en un coup.'
+
+[[string]]
+original = 'Parasite Energy costs no MP.'
+text = 'Parasite Energy ne coûte pas de PM.'
+
+[[string]]
+original = 'Firing spends no ammunition.'
+text = 'Tirer ne consomme pas de munitions.'
+
+[[string]]
+original = '''
+Multiplies the EXP a battle
+gives.'''
+text = '''
+Multiplie l'EXP que donne
+un combat.'''
+
+[[string]]
+original = '''
+Multiplies the BP a battle
+gives.'''
+text = '''
+Multiplie les BP que donne
+un combat.'''
+
+[[string]]
+original = '''
+Multiplies the HP and MP your
+armour recovers after a battle.'''
+text = '''
+Multiplie les PV et PM que l'armure
+rend après un combat.'''
+
+[[string]]
+original = '''
+Full HP and MP after each
+battle won.'''
+text = '''
+PV et PM au maximum après chaque
+combat gagné.'''
+
+# The restart prompt on leaving the Options (settings.rs).
+
+[[string]]
+original = 'RESTART THE GAME?'
+text = 'REDÉMARRER LE JEU ?'
+
+[[string]]
+original = 'Later'
+text = 'Plus tard'
+
+[[string]]
+original = 'Restart now'
+text = 'Redémarrer'
+
+[[string]]
+original = '''
+Some changes need a restart.
+Unsaved progress is lost.'''
+text = '''
+Des changements demandent un redémarrage.
+Progression non sauvegardée perdue.'''
+
+# The Options' Mods category (settings.rs).
+
+[[string]]
+original = 'Mods'
+text = 'Mods'
+
+[[string]]
+original = 'MODS'
+text = 'MODS'
+
+[[string]]
+original = 'Use mods'
+text = 'Utiliser les mods'
+
+[[string]]
+original = 'Turns every mod on or off.'
+text = 'Active ou désactive tous les mods.'
+
+[[string]]
+original = 'L1, R1: move it up or down.'
+text = 'L1, R1 : le monter ou le descendre.'
+
+[[string]]
+original = '''
+Turn mods on or off and set
+which wins. Restart to apply.'''
+text = '''
+Activez les mods et choisissez
+lequel l'emporte. Redémarrez.'''
+
+# The Options' Keyboard and Controller categories (settings.rs, controls.rs).
+
+[[string]]
+original = 'Keyboard'
+text = 'Clavier'
+
+[[string]]
+original = 'Controller'
+text = 'Manette'
+
+[[string]]
+original = 'KEYBOARD'
+text = 'CLAVIER'
+
+[[string]]
+original = 'CONTROLLER'
+text = 'MANETTE'
+
+[[string]]
+original = 'Press a key...'
+text = 'Appuyez sur une touche...'
+
+[[string]]
+original = 'Press a button...'
+text = 'Appuyez sur un bouton...'
+
+[[string]]
+original = '''
+Confirm, then press the key.
+Esc cancels.'''
+text = '''
+Confirmez, puis la touche.
+Échap annule.'''
+
+[[string]]
+original = '''
+Confirm, then press the button.
+Esc cancels.'''
+text = '''
+Confirmez, puis le bouton.
+Échap annule.'''
+
+[[string]]
+original = 'Default controls'
+text = 'Commandes par défaut'
+
+[[string]]
+original = '''
+Puts back the default for
+every button.'''
+text = '''
+Remet la valeur par défaut
+de chaque bouton.'''
+
+[[string]]
+original = 'The key for each button.'
+text = 'La touche de chaque bouton.'
+
+[[string]]
+original = '''
+The controller button for each
+button.'''
+text = '''
+Le bouton de manette pour
+chaque bouton.'''
+
+[[string]]
+original = 'Up'
+text = 'Haut'
+
+[[string]]
+original = 'Down'
+text = 'Bas'
+
+[[string]]
+original = 'Left'
+text = 'Gauche'
+
+[[string]]
+original = 'Right'
+text = 'Droite'
+
+[[string]]
+original = 'Cross'
+text = 'Croix'
+
+[[string]]
+original = 'Circle'
+text = 'Rond'
+
+[[string]]
+original = 'Square'
+text = 'Carré'
+
+[[string]]
+original = 'Triangle'
+text = 'Triangle'
+
+[[string]]
+original = 'Start'
+text = 'Start'
+
+[[string]]
+original = 'Select'
+text = 'Select'
+
+[[string]]
+original = 'R3 (reload)'
+text = 'R3 (recharger)'
+
+[[string]]
+original = 'A / Cross'
+text = 'A / Croix'
+
+[[string]]
+original = 'B / Circle'
+text = 'B / Rond'
+
+[[string]]
+original = 'X / Square'
+text = 'X / Carré'
+
+[[string]]
+original = 'Y / Triangle'
+text = 'Y / Triangle'
+
+[[string]]
+original = 'Left stick click'
+text = 'Clic du stick gauche'
+
+[[string]]
+original = 'Right stick click'
+text = 'Clic du stick droit'
+
+[[string]]
+original = 'Back / Share'
+text = 'Back / Share'
+
+[[string]]
+original = 'Start / Options'
+text = 'Start / Options'
+
+[[string]]
+original = 'LB / L1'
+text = 'LB / L1'
+
+[[string]]
+original = 'RB / R1'
+text = 'RB / R1'
+
+[[string]]
+original = 'LT / L2'
+text = 'LT / L2'
+
+[[string]]
+original = 'RT / R2'
+text = 'RT / R2'
+
+[[string]]
+original = 'BUTTON'
+text = 'BOUTON'
+
+[[string]]
+original = 'KEY'
+text = 'TOUCHE'
+
+# The Options' Controls: the analog sticks and triggers (settings.rs).
+
+[[string]]
+original = 'Stick walks at'
+text = 'Le stick marche à'
+
+[[string]]
+original = 'Stick runs at'
+text = 'Le stick court à'
+
+[[string]]
+original = 'L2/R2 press at'
+text = 'L2/R2 pressés à'
+
+[[string]]
+original = 'Pause buttons'
+text = 'Boutons pause'
+
+[[string]]
+original = 'Original'
+text = 'Original'
+
+[[string]]
+original = 'Start+Select'
+text = 'Start+Select'
+
+[[string]]
+original = 'L3+R3'
+text = 'L3+R3'
+
+[[string]]
+original = '''
+How far the left stick goes before
+Aya walks (modern movement).'''
+text = '''
+Course du stick gauche avant
+qu'Aya marche (mode moderne).'''
+
+[[string]]
+original = '''
+How far the left stick goes before
+Aya runs (modern movement).'''
+text = '''
+Course du stick gauche avant
+qu'Aya coure (mode moderne).'''
+
+[[string]]
+original = '''
+How far L2 and R2 go before
+they count as pressed.'''
+text = '''
+Course de L2 et R2 avant
+d'être comptés pressés.'''
+
+[[string]]
+original = '''
+The controller buttons held
+together for this menu.'''
+text = '''
+Les boutons de manette tenus
+ensemble pour ce menu.'''
+
+[[string]]
+original = '''
+Movement, vibration and the
+analog sticks and triggers.'''
+text = '''
+Déplacement, vibration, sticks
+et gâchettes.'''
+
+# The Options' Mods actions, as the launcher's Mods screen (settings.rs).
+
+[[string]]
+original = 'Find mods on GameBanana'
+text = 'Trouver des mods sur GameBanana'
+
+[[string]]
+original = 'Install a mod (.zip)'
+text = 'Installer un mod (.zip)'
+
+[[string]]
+original = 'Import a language'
+text = 'Importer une langue'
+
+[[string]]
+original = 'Open the mods folder'
+text = 'Ouvrir le dossier des mods'
+
+[[string]]
+original = '''
+Opens GameBanana's page in your
+browser: download a mod's .zip.'''
+text = '''
+Ouvre la page GameBanana dans le
+navigateur : téléchargez un .zip.'''
+
+[[string]]
+original = '''
+Choose a mod's .zip to install it.
+Restart to use it.'''
+text = '''
+Choisissez le .zip d'un mod.
+Redémarrez pour l'utiliser.'''
+
+[[string]]
+original = '''
+Your own European or Japanese
+discs, made into a mod.'''
+text = '''
+Vos propres disques européens
+ou japonais, en mod.'''
+
+[[string]]
+original = 'Opens the folder the mods are in.'
+text = 'Ouvre le dossier des mods.'
+
+[[string]]
+original = 'Installed:'
+text = 'Installé :'

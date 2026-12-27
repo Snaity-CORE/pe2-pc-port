@@ -131,7 +131,8 @@ pub const TRIGGER_PRESS: i64 = 15;
 /// [input] trigger_press as a part of the travel. Above the dead zone gilrs
 /// takes off (0.1), and below the end some worn triggers no longer reach.
 fn trigger_limit() -> f32 {
-    crate::config::get().input.trigger_press.unwrap_or(TRIGGER_PRESS).clamp(15, 95) as f32 / 100.0
+    // The Options' setting (pe2.toml's [input] trigger_press at start).
+    crate::settings::number(crate::settings::Id::TriggerPress).clamp(15, 95) as f32 / 100.0
 }
 
 /// An analog trigger (L2, R2) read as the button it is to the game. gilrs
@@ -199,16 +200,22 @@ fn run() {
             }
         },
     };
-    let map = crate::controls::gamepad();
+    let mut map = crate::controls::gamepad();
+    let mut generation = crate::controls::generation();
     let wanted = wanted();
     let mut menu = Menu::new();
     let mut active: Option<GamepadId> = None;
-    let limit = trigger_limit();
-    let points = walk_run();
+    // Read at each pass (below).
+    let mut limit: f32;
+    let mut points: Option<WalkRun>;
     // L2 and R2 of the controller last read.
     let mut triggers: (Option<GamepadId>, [Trigger; 2]) = (None, [Trigger::default(); 2]);
     let mut rumble: (u32, Option<Effect>) = (0, None);
     loop {
+        // The Options may change these at any time.
+        limit = trigger_limit();
+        points = walk_run();
+        menu.combo = Menu::combo();
         while let Some(ev) = gilrs.next_event() {
             match ev.event {
                 EventType::Connected => {
@@ -241,6 +248,11 @@ fn run() {
         let pressed = move |p: gilrs::Gamepad, b| by_trigger(b, held).unwrap_or_else(|| p.is_pressed(b));
         let dead = pad.and_then(|p| p.deadzone(p.axis_code(Axis::LeftStickX)?)).unwrap_or(0.0);
         let left = points.map(|w| (w, dead));
+        // The Options' Controller page changed the mapping.
+        if generation != crate::controls::generation() {
+            generation = crate::controls::generation();
+            map = crate::controls::gamepad();
+        }
         publish(&map, &mut menu, left, pad.map(|p| (move |b| pressed(p, b), move |a| p.value(a))));
 
         let want = rumble_wanted();
@@ -274,19 +286,23 @@ struct Menu {
 
 impl Menu {
     fn new() -> Menu {
-        let combo = match crate::config::get().input.menu_button.as_deref() {
-            Some("off") => None,
-            Some("l3_r3") => Some([Button::LeftThumb, Button::RightThumb]),
+        Menu { combo: Menu::combo(), held: false }
+    }
+
+    /// The buttons that open the pause menu, as the Options have them.
+    fn combo() -> Option<[Button; 2]> {
+        match crate::settings::word(crate::settings::Id::MenuButton) {
+            "off" => None,
+            "l3_r3" => Some([Button::LeftThumb, Button::RightThumb]),
             _ => Some([Button::Start, Button::Select]),
-        };
-        Menu { combo, held: false }
+        }
     }
 }
 
 /// [input] stick_walk and stick_run.
 fn walk_run() -> Option<WalkRun> {
-    let input = &crate::config::get().input;
-    WalkRun::new(input.stick_walk, input.stick_run)
+    use crate::settings::{Id, number};
+    WalkRun::new(Some(number(Id::StickWalk)), Some(number(Id::StickRun)))
 }
 
 /// Port 1's controller, by its buttons and sticks, or none. `left` as in
@@ -305,6 +321,8 @@ fn publish(
     menu.held = combo.is_some();
     match pad {
         Some((pressed, value)) => {
+            // The Options' Controller page waits for a button.
+            crate::controls::capture_pad(&pressed);
             let held = map
                 .iter()
                 .filter(|(b, _)| pressed(*b) && !combo.is_some_and(|c| c.contains(b)))
@@ -326,16 +344,22 @@ fn publish(
 /// controller is connected when its slot first reads, and used when one of
 /// its buttons goes down.
 fn run_xinput(x: &XInput) {
-    let map = crate::controls::gamepad();
+    let mut map = crate::controls::gamepad();
+    let mut generation = crate::controls::generation();
     let wanted = wanted();
     let mut menu = Menu::new();
-    let limit = trigger_limit();
-    let points = walk_run();
+    // Read at each pass (below).
+    let mut limit: f32;
+    let mut points: Option<WalkRun>;
     let mut triggers = [Trigger::AT_ZERO; 2];
     let mut last: [Option<Pad>; 4] = [None; 4];
     let mut active: Option<usize> = None;
     let mut rumble = (0u32, None::<usize>);
     loop {
+        // The Options may change these at any time.
+        limit = trigger_limit();
+        points = walk_run();
+        menu.combo = Menu::combo();
         let now = x.read_all();
         for (slot, pad) in now.iter().enumerate() {
             let Some(pad) = pad else { continue };
@@ -362,6 +386,11 @@ fn run_xinput(x: &XInput) {
         let held = [triggers[0].update(l2, limit), triggers[1].update(r2, limit)];
         let pressed = move |p: Pad, b| by_trigger(b, held).unwrap_or_else(|| p.is_pressed(b));
         let left = points.map(|w| (w, 0.0));
+        // The Options' Controller page changed the mapping.
+        if generation != crate::controls::generation() {
+            generation = crate::controls::generation();
+            map = crate::controls::gamepad();
+        }
         publish(&map, &mut menu, left, pad.map(|p| (move |b| pressed(p, b), move |a| p.value(a))));
 
         let want = rumble_wanted();

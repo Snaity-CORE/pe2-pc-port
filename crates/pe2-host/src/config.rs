@@ -52,6 +52,12 @@ pub struct Gameplay {
     pub stack_items: Option<bool>,
     /// The pause menu has Save while the player is free to save.
     pub save_anywhere: Option<bool>,
+    /// Clearing the game keeps the carried items, Parasite Energy levels,
+    /// maximum HP and MP and BP into the replay.
+    pub full_new_game_plus: Option<bool>,
+    /// How many times faster fast-forward (F3) runs the game: 2 to 4
+    /// (default 2).
+    pub fast_forward_speed: Option<u32>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -77,6 +83,13 @@ pub struct Cheats {
     pub exp_multiplier: Option<u32>,
     /// What a won battle's BP is multiplied by (default 1).
     pub bp_multiplier: Option<u32>,
+    /// Firing spends no ammunition (default off).
+    pub infinite_ammo: Option<bool>,
+    /// What the HP and MP a won battle gives back are multiplied by: its MP
+    /// and the armour's recovery (default 1).
+    pub recovery_multiplier: Option<u32>,
+    /// A won battle leaves HP and MP full (default off).
+    pub restore_after_battle: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]

@@ -189,7 +189,12 @@ pub fn refresh_pads() {
 /// The keyboard and the controller as they are now.
 pub fn live_pad() -> super::replay::PadInput {
     super::replay::PadInput {
-        held: crate::video::PAD1_BUTTONS.load(Ordering::SeqCst) | crate::gamepad::BUTTONS.load(Ordering::SeqCst),
+        // None while the Options wait for a key or button to map.
+        held: if crate::controls::waiting().is_some() {
+            0
+        } else {
+            crate::video::PAD1_BUTTONS.load(Ordering::SeqCst) | crate::gamepad::BUTTONS.load(Ordering::SeqCst)
+        },
         analog: crate::gamepad::CONNECTED.load(Ordering::SeqCst),
         sticks: crate::gamepad::STICKS.load(Ordering::SeqCst),
     }
