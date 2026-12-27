@@ -37,6 +37,10 @@ pub enum Id {
     Movement,
     QuickTurn,
     Vibration,
+    StickWalk,
+    StickRun,
+    TriggerPress,
+    MenuButton,
     AlwaysCritical,
     InfiniteHp,
     OneHitKill,
@@ -232,6 +236,71 @@ const DEFS: &[Def] = &[
         key: "vibration",
         choices: ON_OFF,
         default: 1,
+        live: true,
+    },
+    Def {
+        id: Id::StickWalk,
+        category: 2,
+        label: "Stick walks at",
+        section: "input",
+        key: "stick_walk",
+        choices: &[
+            ("Original", Value::Int(0)),
+            ("15%", Value::Int(15)),
+            ("20%", Value::Int(20)),
+            ("30%", Value::Int(30)),
+            ("40%", Value::Int(40)),
+            ("50%", Value::Int(50)),
+        ],
+        default: 0,
+        live: true,
+    },
+    Def {
+        id: Id::StickRun,
+        category: 2,
+        label: "Stick runs at",
+        section: "input",
+        key: "stick_run",
+        choices: &[
+            ("Original", Value::Int(0)),
+            ("50%", Value::Int(50)),
+            ("60%", Value::Int(60)),
+            ("70%", Value::Int(70)),
+            ("80%", Value::Int(80)),
+            ("90%", Value::Int(90)),
+        ],
+        default: 0,
+        live: true,
+    },
+    Def {
+        id: Id::TriggerPress,
+        category: 2,
+        label: "L2/R2 press at",
+        section: "input",
+        key: "trigger_press",
+        choices: &[
+            ("15%", Value::Int(15)),
+            ("30%", Value::Int(30)),
+            ("45%", Value::Int(45)),
+            ("60%", Value::Int(60)),
+            ("75%", Value::Int(75)),
+            ("90%", Value::Int(90)),
+        ],
+        default: 0,
+        live: true,
+    },
+    Def {
+        id: Id::MenuButton,
+        category: 2,
+        label: "Pause buttons",
+        section: "input",
+        key: "menu_button",
+        choices: &[
+            ("Start+Select", Value::Str("start_select")),
+            ("L3+R3", Value::Str("l3_r3")),
+            ("Off", Value::Str("off")),
+        ],
+        default: 0,
         live: true,
     },
     Def {
@@ -457,6 +526,10 @@ fn from_config(def: &Def) -> usize {
         Id::Movement => c.input.movement.as_deref().map(|s| Value::Str(leak(s.trim()))),
         Id::QuickTurn => c.input.quick_turn.map(Value::Bool),
         Id::Vibration => c.input.vibration.map(Value::Bool),
+        Id::StickWalk => c.input.stick_walk.map(Value::Int),
+        Id::StickRun => c.input.stick_run.map(Value::Int),
+        Id::TriggerPress => c.input.trigger_press.map(Value::Int),
+        Id::MenuButton => c.input.menu_button.as_deref().map(|s| Value::Str(leak(s.trim()))),
         Id::AlwaysCritical => c.cheats.always_critical.map(Value::Bool),
         Id::InfiniteHp => c.cheats.infinite_hp.map(Value::Bool),
         Id::OneHitKill => c.cheats.one_hit_kill.map(Value::Bool),
@@ -538,6 +611,60 @@ fn rows(category: i32) -> Vec<usize> {
     DEFS.iter().enumerate().filter(|(_, d)| d.category as i32 == category).map(|(i, _)| i).collect()
 }
 
+/// What each category holds, shown in the help box of the game's menu.
+const CATEGORY_HELP: [&str; 8] = [
+    "Resolution, filters, 16:9 and full screen.",
+    "The sound's volume.",
+    "Movement, vibration and the\nanalog sticks and triggers.",
+    "The key for each button.",
+    "The controller button for each\nbutton.",
+    "PE2PC's quality-of-life changes.",
+    "Cheats. Off by default.",
+    "Turn mods on or off and set\nwhich wins. Restart to apply.",
+];
+
+/// A row's help, shown in the help box of the game's menu: two short lines.
+fn help(id: Id) -> &'static str {
+    match id {
+        Id::Scale => "How sharp the game is drawn,\nas a multiple of the console's.",
+        Id::Interpolation => "Draws frames in between:\n60 fps motion.",
+        Id::TextureFilter => "Smooths the 3D models' textures.",
+        Id::BackgroundFilter => "Smooths the rooms' backgrounds.",
+        Id::Crt => "Scanlines and the glow of a\nCRT television.",
+        Id::IntegerScaling => "Scales by whole numbers only:\neven pixels, black borders.",
+        Id::Widescreen => "Shows more of each room to\nthe sides, for 16:9 screens.",
+        Id::Fullscreen => "Borderless full screen.",
+        Id::HdFonts => "Redraws the menus' font and\ncaptions in high definition.",
+        Id::Volume => "The sound's volume.",
+        Id::Movement => "Tank: up walks forward. Modern:\nwhere you point, from the camera.",
+        Id::QuickTurn => "Down and run together turn\nAya around.",
+        Id::Vibration => "Lets the controller vibrate.",
+        Id::StickWalk => "How far the left stick goes before\nAya walks (modern movement).",
+        Id::StickRun => "How far the left stick goes before\nAya runs (modern movement).",
+        Id::TriggerPress => "How far L2 and R2 go before\nthey count as pressed.",
+        Id::MenuButton => "The controller buttons held\ntogether for this menu.",
+        Id::FastCameraChanges => "Cuts between camera angles\nwithout waiting.",
+        Id::SkipIntro => "Starts at the title screen,\nwithout the opening movies.",
+        Id::InstantText => "Shows each message whole\nat once.",
+        Id::FastDoors => "Shortens the door animations\nbetween rooms.",
+        Id::UnifiedBoxes => "Every item box holds the\nsame items.",
+        Id::BiggerInventory => "More rows in the inventory.",
+        Id::FullToBox => "With a full inventory, a picked\nup item goes to the box.",
+        Id::StackItems => "Items of a kind share one row.",
+        Id::SaveAnywhere => "Save from this pause menu,\nwherever you are.",
+        Id::FullNewGamePlus => "A replay keeps the items, PE,\nmaximum HP and MP and the BP.",
+        Id::AlwaysCritical => "Every hit is a critical hit.",
+        Id::InfiniteHp => "Aya takes no damage.",
+        Id::OneHitKill => "Every enemy falls in one hit.",
+        Id::InfiniteMp => "Parasite Energy costs no MP.",
+        Id::InfiniteAmmo => "Firing spends no ammunition.",
+        Id::ExpMultiplier => "Multiplies the EXP a battle\ngives.",
+        Id::BpMultiplier => "Multiplies the BP a battle\ngives.",
+        Id::RecoveryMultiplier => "Multiplies the HP and MP your\narmour recovers after a battle.",
+        Id::RestoreAfterBattle => "Full HP and MP after each\nbattle won.",
+    }
+}
+
 /// Texts handed to the game: made once each, kept while it runs (the menu
 /// draws them every frame).
 fn text(s: &str) -> *const u8 {
@@ -558,9 +685,19 @@ pub fn texts() -> Vec<&'static str> {
     let mut out: Vec<&'static str> = vec!["OPTIONS", "(restart)"];
     out.extend(CATEGORIES);
     out.extend(CATEGORIES.iter().map(|c| leak(&c.to_uppercase())));
+    out.extend(CATEGORY_HELP);
+    out.extend(RESTART_TEXTS);
+    out.extend(MODS_TEXTS);
+    out.extend(BINDING_TEXTS);
+    out.extend(BINDING_HEADERS);
+    out.extend(BINDING_TEXTS[..2].iter().map(|t| leak(&t.to_uppercase())));
+    out.extend(crate::controls::BUTTONS.iter().map(|b| b.label));
+    out.extend(PAD_MENU_LABELS.iter().map(|l| l.1));
+    out.push(leak(&MODS_TEXTS[MODS_NAME].to_uppercase()));
     for d in DEFS {
         out.push(d.label);
         out.extend(d.choices.iter().map(|c| c.0));
+        out.push(help(d.id));
     }
     let mut seen = std::collections::HashSet::new();
     out.retain(|t| seen.insert(*t));
@@ -572,7 +709,7 @@ pub fn texts() -> Vec<&'static str> {
 /// How many categories there are.
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_categories() -> i32 {
-    CATEGORIES.len() as i32
+    CATEGORY_HELP.len() as i32
 }
 
 /// Category `category`'s name: in the list ("Video"), or as a panel's title
@@ -580,7 +717,12 @@ pub extern "C" fn pc_options_categories() -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_category(category: i32, title: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
-    let name = CATEGORIES.get(category as usize).copied().unwrap_or("");
+    let name = match category {
+        MODS_CATEGORY => MODS_TEXTS[MODS_NAME],
+        KEYS_CATEGORY => BINDING_TEXTS[KEYBOARD_NAME],
+        PADS_CATEGORY => BINDING_TEXTS[CONTROLLER_NAME],
+        _ => CATEGORIES.get(defs(category) as usize).copied().unwrap_or(""),
+    };
     if title != 0 { text(&name.to_uppercase()) } else { text(name) }
 }
 
@@ -588,14 +730,58 @@ pub extern "C" fn pc_options_category(category: i32, title: i32) -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_count(category: i32) -> i32 {
     let _g = crate::runtime::irq::guard();
-    rows(category).len() as i32
+    if category == MODS_CATEGORY {
+        return mods_menu().rows.len() as i32 + 1;
+    }
+    if let Some(device) = binding_device(category) {
+        return binding_count(device);
+    }
+    rows(defs(category)).len() as i32
 }
 
 /// A row's label.
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_label(category: i32, row: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
-    rows(category).get(row as usize).map_or_else(|| text(""), |&i| text(DEFS[i].label))
+    if category == MODS_CATEGORY {
+        return match row {
+            0 => text(MODS_TEXTS[MODS_USE]),
+            _ => mods_menu().rows.get(row as usize - 1).map_or_else(|| text(""), |m| text(&m.name)),
+        };
+    }
+    if let Some(device) = binding_device(category) {
+        return text(binding_label(device, row));
+    }
+    rows(defs(category)).get(row as usize).map_or_else(|| text(""), |&i| text(DEFS[i].label))
+}
+
+/// A category's help, for the game menu's help box.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_category_help(category: i32) -> *const u8 {
+    let _g = crate::runtime::irq::guard();
+    text(CATEGORY_HELP.get(category as usize).copied().unwrap_or(""))
+}
+
+/// A row's help, for the game menu's help box.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_help(category: i32, row: i32) -> *const u8 {
+    let _g = crate::runtime::irq::guard();
+    if category == MODS_CATEGORY {
+        return match row {
+            0 => text(MODS_TEXTS[MODS_USE_HELP]),
+            _ => mods_menu().rows.get(row as usize - 1).map_or_else(
+                || text(""),
+                |m| {
+                    let hint = crate::mods::strings::translated(MODS_TEXTS[MODS_MOVE_HELP]);
+                    if m.about.is_empty() { text(&hint) } else { text(&format!("{hint}\n{}", m.about)) }
+                },
+            ),
+        };
+    }
+    if let Some(device) = binding_device(category) {
+        return text(binding_help(device, row));
+    }
+    rows(defs(category)).get(row as usize).map_or_else(|| text(""), |&i| text(help(DEFS[i].id)))
 }
 
 /// A row's choice `choice` (its current one for -1), or NULL past the last:
@@ -603,7 +789,18 @@ pub extern "C" fn pc_options_label(category: i32, row: i32) -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_choice(category: i32, row: i32, choice: i32) -> *const u8 {
     let _g = crate::runtime::irq::guard();
-    let Some(&i) = rows(category).get(row as usize) else { return std::ptr::null() };
+    if category == MODS_CATEGORY {
+        let on = match mods_row_on(row) {
+            Some(on) => on,
+            None => return std::ptr::null(),
+        };
+        let c = if choice < 0 { usize::from(on) } else { choice as usize };
+        return ON_OFF.get(c).map_or(std::ptr::null(), |ch| text(ch.0));
+    }
+    if let Some(device) = binding_device(category) {
+        return binding_choice(device, row, choice).map_or(std::ptr::null(), |t| text(&t));
+    }
+    let Some(&i) = rows(defs(category)).get(row as usize) else { return std::ptr::null() };
     let d = &DEFS[i];
     let c = if choice < 0 { state().now[i].load(Ordering::Relaxed) } else { choice as usize };
     d.choices.get(c).map_or(std::ptr::null(), |ch| text(ch.0))
@@ -614,7 +811,14 @@ pub extern "C" fn pc_options_choice(category: i32, row: i32, choice: i32) -> *co
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_needs_restart(category: i32, row: i32, ever: i32) -> i32 {
     let _g = crate::runtime::irq::guard();
-    let Some(&i) = rows(category).get(row as usize) else { return 0 };
+    if category == MODS_CATEGORY {
+        let m = mods_menu();
+        return i32::from(match row {
+            0 => ever != 0 || m.use_now != m.use_start,
+            _ => m.rows.get(row as usize - 1).is_some_and(|r| ever != 0 || r.now != r.start || r.was_at != row as usize - 1),
+        });
+    }
+    let Some(&i) = rows(defs(category)).get(row as usize) else { return 0 };
     i32::from(!DEFS[i].live && (ever != 0 || state().now[i].load(Ordering::Relaxed) != state().start[i]))
 }
 
@@ -630,7 +834,22 @@ pub extern "C" fn pc_options_restart_text() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_change(category: i32, row: i32, delta: i32) {
     let _g = crate::runtime::irq::guard();
-    let Some(&i) = rows(category).get(row as usize) else { return };
+    if category == MODS_CATEGORY {
+        let mut m = mods_menu();
+        match row {
+            0 => m.use_now = !m.use_now,
+            _ => {
+                if let Some(r) = m.rows.get_mut(row as usize - 1) {
+                    r.now = !r.now;
+                }
+            }
+        }
+        return;
+    }
+    if binding_device(category).is_some() {
+        return; // Confirm changes those (pc_options_activate)
+    }
+    let Some(&i) = rows(defs(category)).get(row as usize) else { return };
     let n = DEFS[i].choices.len() as i32;
     let now = state().now[i].load(Ordering::Relaxed) as i32;
     let next = if n == 2 { (now + delta).rem_euclid(n) } else { (now + delta).clamp(0, n - 1) };
@@ -644,6 +863,99 @@ pub extern "C" fn pc_options_save() {
     if let Err(e) = save() {
         eprintln!("pe2: settings: {e}");
     }
+}
+
+/// The restart prompt's texts: 0 its title, 1 "Later", 2 "Restart now",
+/// 3 its help (in the game menu's help box).
+const RESTART_TEXTS: [&str; 4] = [
+    "RESTART THE GAME?",
+    "Later",
+    "Restart now",
+    "Some changes need a restart.\nUnsaved progress is lost.",
+];
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_restart_prompt_text(which: i32) -> *const u8 {
+    let _g = crate::runtime::irq::guard();
+    text(RESTART_TEXTS.get(which as usize).copied().unwrap_or(""))
+}
+
+/// The restart settings' choices when the player last answered Later: the
+/// prompt asks again only after another change.
+static DECLINED: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
+fn restart_choices() -> Vec<usize> {
+    let s = state();
+    let mut out: Vec<usize> =
+        DEFS.iter().enumerate().map(|(i, d)| if d.live { s.start[i] } else { s.now[i].load(Ordering::Relaxed) }).collect();
+    // The mods' (all wait for a restart): on, then each mod's place and on.
+    let m = mods_menu();
+    out.push(usize::from(m.use_now));
+    out.extend(m.rows.iter().flat_map(|r| [r.was_at, usize::from(r.now)]));
+    out
+}
+
+/// What restart_choices gives with nothing changed.
+fn start_choices() -> Vec<usize> {
+    let mut out = state().start.clone();
+    let m = mods_menu();
+    out.push(usize::from(m.use_start));
+    let mut rows: Vec<&ModRow> = m.rows.iter().collect();
+    rows.sort_by_key(|r| r.was_at);
+    out.extend(rows.iter().flat_map(|r| [r.was_at, usize::from(r.start)]));
+    out
+}
+
+/// Whether leaving the Options should ask to restart: a setting that takes
+/// effect at start was changed, and not since a Later.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_restart_pending() -> i32 {
+    let _g = crate::runtime::irq::guard();
+    let now = restart_choices();
+    let declined = DECLINED.lock().unwrap();
+    i32::from(now != start_choices() && *declined != now)
+}
+
+/// The player answered Later.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_restart_later() {
+    let _g = crate::runtime::irq::guard();
+    *DECLINED.lock().unwrap() = restart_choices();
+}
+
+/// Restart now: the settings written, the game started again as it was
+/// (its arguments, its folder, its environment: the discs, RecompLauncher's
+/// data folder), and this one ended.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_restart() {
+    if let Err(e) = save() {
+        eprintln!("pe2: settings: {e}");
+    }
+    match restart() {
+        Ok(()) => crate::logfile::exit(0),
+        Err(e) => eprintln!("pe2: restart: {e}"),
+    }
+}
+
+fn restart() -> std::io::Result<()> {
+    let mut command = std::process::Command::new(std::env::current_exe()?);
+    command.args(std::env::args_os().skip(1));
+    eprintln!("pe2: restarting to apply the settings");
+    if !crate::has_console() {
+        // As the launcher starts the game (launcher.rs `play`): no console
+        // window, and the log in pe2.log, begun again once this game's log
+        // has all been written (nothing more is, it ends next).
+        use std::os::windows::process::CommandExt;
+        use std::process::Stdio;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        crate::logfile::drain();
+        command.creation_flags(CREATE_NO_WINDOW).stdin(Stdio::null()).stdout(Stdio::null());
+        match std::fs::File::create(crate::paths::user_file("pe2.log")).ok() {
+            Some(file) => command.stderr(file),
+            None => command.stderr(Stdio::null()),
+        };
+    }
+    command.spawn().map(drop)
 }
 
 fn save() -> Result<(), String> {
@@ -666,10 +978,292 @@ fn save() -> Result<(), String> {
             Value::Str(s) => toml_edit::value(s),
         };
     }
+    let mods = mods_menu();
+    if mods.use_now != mods.use_start || doc.get("mods").and_then(|t| t.get("enabled")).is_some() {
+        if !doc.contains_table("mods") {
+            doc["mods"] = toml_edit::table();
+        }
+        doc["mods"]["enabled"] = toml_edit::value(mods.use_now);
+    }
+    save_mods(&mods)?;
+    drop(mods);
+    save_bindings(&mut doc);
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
     std::fs::write(&path, doc.to_string()).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+// ---- the Keyboard and Controller categories: each button's key or controller button ----
+
+/// The categories in the list: DEFS's, with Keyboard and Controller after
+/// Controls and Mods last.
+const KEYS_CATEGORY: i32 = 3;
+const PADS_CATEGORY: i32 = 4;
+
+/// A listed category's DEFS category, or -1 for one of its own.
+fn defs(category: i32) -> i32 {
+    match category {
+        0..=2 => category,
+        5 | 6 => category - 2,
+        _ => -1,
+    }
+}
+
+fn binding_device(category: i32) -> Option<crate::controls::Device> {
+    match category {
+        KEYS_CATEGORY => Some(crate::controls::Device::Keyboard),
+        PADS_CATEGORY => Some(crate::controls::Device::Controller),
+        _ => None,
+    }
+}
+
+const KEYBOARD_NAME: usize = 0;
+const CONTROLLER_NAME: usize = 1;
+const BINDING_TEXTS: [&str; 8] = [
+    "Keyboard",
+    "Controller",
+    "Press a key...",
+    "Press a button...",
+    "Confirm, then press the key.\nEsc cancels.",
+    "Confirm, then press the button.\nEsc cancels.",
+    "Default controls",
+    "Puts back the default for\nevery button.",
+];
+
+/// The controller's buttons as the menu's font can show them.
+const PAD_MENU_LABELS: [(&str, &str); 12] = [
+    ("South", "A / Cross"),
+    ("East", "B / Circle"),
+    ("West", "X / Square"),
+    ("North", "Y / Triangle"),
+    ("LeftTrigger", "LB / L1"),
+    ("RightTrigger", "RB / R1"),
+    ("LeftTrigger2", "LT / L2"),
+    ("RightTrigger2", "RT / R2"),
+    ("LeftThumb", "Left stick click"),
+    ("RightThumb", "Right stick click"),
+    ("Select", "Back / Share"),
+    ("Start", "Start / Options"),
+];
+
+/// The buttons' rows, then "Default controls".
+fn binding_count(_device: crate::controls::Device) -> i32 {
+    crate::controls::BUTTONS.len() as i32 + 1
+}
+
+fn binding_label(_device: crate::controls::Device, row: i32) -> &'static str {
+    match crate::controls::BUTTONS.get(row as usize) {
+        Some(b) => b.label,
+        None if row as usize == crate::controls::BUTTONS.len() => BINDING_TEXTS[6],
+        None => "",
+    }
+}
+
+fn binding_help(device: crate::controls::Device, row: i32) -> &'static str {
+    match (row as usize) < crate::controls::BUTTONS.len() {
+        true if device == crate::controls::Device::Keyboard => BINDING_TEXTS[4],
+        true => BINDING_TEXTS[5],
+        false => BINDING_TEXTS[7],
+    }
+}
+
+/// A key's or controller button's name as the menu shows it.
+fn binding_name(device: crate::controls::Device, name: &str) -> String {
+    match device {
+        crate::controls::Device::Keyboard => crate::controls::key_label(name),
+        crate::controls::Device::Controller => PAD_MENU_LABELS
+            .iter()
+            .find(|l| l.0 == name)
+            .map_or_else(|| crate::controls::pad_label(name), |l| l.1.to_string()),
+    }
+}
+
+/// A button row's choice: 0 its key or button, 1 the wait's prompt (both
+/// measured); -1 what it shows now. "Default controls" shows none.
+fn binding_choice(device: crate::controls::Device, row: i32, choice: i32) -> Option<String> {
+    let i = row as usize;
+    if i >= crate::controls::BUTTONS.len() {
+        return (choice < 0).then(String::new);
+    }
+    let wait = if device == crate::controls::Device::Keyboard { BINDING_TEXTS[2] } else { BINDING_TEXTS[3] };
+    let names = match device {
+        crate::controls::Device::Keyboard => crate::controls::keys(),
+        crate::controls::Device::Controller => crate::controls::pads(),
+    };
+    match choice {
+        0 => Some(binding_name(device, &names[i])),
+        1 => Some(wait.to_string()),
+        c if c < 0 && crate::controls::waiting() == Some((device, i)) => Some(wait.to_string()),
+        c if c < 0 => Some(binding_name(device, &names[i])),
+        _ => None,
+    }
+}
+
+/// Confirm on a row: wait for its new key or button, or put the defaults
+/// back.
+fn binding_change(device: crate::controls::Device, row: i32) {
+    if (row as usize) < crate::controls::BUTTONS.len() {
+        crate::controls::wait_for(device, row as usize);
+    } else {
+        crate::controls::restore_defaults(device);
+    }
+}
+
+/// The Keyboard and Controller pages' column headers (0 the buttons', 1
+/// the keys' or controller's); NULL for the other categories.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_header(category: i32, column: i32) -> *const u8 {
+    let _g = crate::runtime::irq::guard();
+    match (binding_device(category), column) {
+        (Some(_), 0) => text(BINDING_HEADERS[0]),
+        (Some(crate::controls::Device::Keyboard), 1) => text(BINDING_HEADERS[1]),
+        (Some(crate::controls::Device::Controller), 1) => text(BINDING_HEADERS[2]),
+        _ => std::ptr::null(),
+    }
+}
+
+const BINDING_HEADERS: [&str; 3] = ["BUTTON", "KEY", "CONTROLLER"];
+
+/// Confirm on a row: a button's row waits for its new key or button,
+/// "Default controls" puts them back; other rows do nothing.
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_activate(category: i32, row: i32) {
+    let _g = crate::runtime::irq::guard();
+    if let Some(device) = binding_device(category) {
+        binding_change(device, row);
+    }
+}
+
+/// Writes the keys and controller buttons changed here into pe2.toml's
+/// [input.keyboard] and [input.gamepad] (and any already written there).
+fn save_bindings(doc: &mut toml_edit::DocumentMut) {
+    let tables = [
+        ("keyboard", crate::controls::start_keys(), crate::controls::keys()),
+        ("gamepad", crate::controls::start_pads(), crate::controls::pads()),
+    ];
+    for (table, start, now) in tables {
+        for (k, b) in crate::controls::BUTTONS.iter().enumerate() {
+            let written = doc.get("input").and_then(|t| t.get(table)).and_then(|t| t.get(b.name)).is_some();
+            if now[k] == start[k] && !written {
+                continue;
+            }
+            if !doc.contains_table("input") {
+                doc["input"] = toml_edit::table();
+            }
+            if doc["input"].get(table).is_none() {
+                doc["input"][table] = toml_edit::table();
+            }
+            doc["input"][table][b.name] = toml_edit::value(now[k].as_str());
+        }
+    }
+}
+
+// ---- the Mods category (after DEFS's categories) ----
+
+const MODS_CATEGORY: i32 = 7;
+const MODS_NAME: usize = 0;
+const MODS_USE: usize = 1;
+const MODS_USE_HELP: usize = 2;
+const MODS_MOVE_HELP: usize = 3;
+const MODS_TEXTS: [&str; 4] = ["Mods", "Use mods", "Turns every mod on or off.", "L1, R1: move it up or down."];
+/// At most this many mods listed (the menu measures its rows in a table).
+const MODS_MAX: usize = 60;
+
+/// A mod's row: shown highest priority first, as the game uses them.
+struct ModRow {
+    dir: std::path::PathBuf,
+    name: String,
+    about: String,
+    start: bool,
+    now: bool,
+    /// Its place when the game started (the order the game runs with).
+    was_at: usize,
+}
+
+struct ModsMenu {
+    use_start: bool,
+    use_now: bool,
+    rows: Vec<ModRow>,
+}
+
+fn mods_menu() -> std::sync::MutexGuard<'static, ModsMenu> {
+    static MENU: OnceLock<std::sync::Mutex<ModsMenu>> = OnceLock::new();
+    MENU.get_or_init(|| {
+        let on = crate::mods::enabled();
+        let rows = crate::mods::installed()
+            .into_iter()
+            .take(MODS_MAX)
+            .enumerate()
+            .map(|(k, m)| {
+                let about: Vec<String> = [m.author.clone(), m.description.clone()].into_iter().flatten().collect();
+                ModRow {
+                    name: match &m.version {
+                        Some(v) => format!("{} {v}", m.name),
+                        None => m.name.clone(),
+                    },
+                    about: about.join(" - "),
+                    start: m.enabled,
+                    now: m.enabled,
+                    was_at: k,
+                    dir: m.dir,
+                }
+            })
+            .collect();
+        std::sync::Mutex::new(ModsMenu { use_start: on, use_now: on, rows })
+    })
+    .lock()
+    .unwrap()
+}
+
+/// A mods row's on or off ("Use mods" first), None past the last.
+fn mods_row_on(row: i32) -> Option<bool> {
+    let m = mods_menu();
+    match row {
+        0 => Some(m.use_now),
+        _ if row > 0 => m.rows.get(row as usize - 1).map(|r| r.now),
+        _ => None,
+    }
+}
+
+/// Writes each mod's mod.toml where something changed: on or off, and,
+/// when the order changed, every mod's priority (the first highest), as
+/// the launcher's Mods screen does (launcher.rs `save_mods`).
+fn save_mods(m: &ModsMenu) -> Result<(), String> {
+    let count = m.rows.len() as i64;
+    let reordered = m.rows.iter().enumerate().any(|(k, r)| r.was_at != k);
+    for (k, r) in m.rows.iter().enumerate() {
+        if r.now == r.start && !reordered {
+            continue;
+        }
+        let path = r.dir.join("mod.toml");
+        let mut doc =
+            std::fs::read_to_string(&path).ok().and_then(|t| t.parse::<toml_edit::DocumentMut>().ok()).unwrap_or_default();
+        doc["enabled"] = toml_edit::value(r.now);
+        if reordered {
+            doc["priority"] = toml_edit::value(count - 1 - k as i64);
+        }
+        std::fs::write(&path, doc.to_string()).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// Moves a row up (`delta` -1) or down: a mod among the mods. Returns the
+/// row it is now on, or -1 where nothing moves (any other row).
+#[unsafe(no_mangle)]
+pub extern "C" fn pc_options_move(category: i32, row: i32, delta: i32) -> i32 {
+    let _g = crate::runtime::irq::guard();
+    if category != MODS_CATEGORY || row < 1 {
+        return -1;
+    }
+    let mut m = mods_menu();
+    let from = row as usize - 1;
+    let to = from as i32 + delta.signum();
+    if from >= m.rows.len() || to < 0 || to as usize >= m.rows.len() {
+        return -1;
+    }
+    m.rows.swap(from, to as usize);
+    to + 1
 }
 
 #[cfg(test)]
@@ -686,6 +1280,11 @@ mod tests {
         }
         for c in 0..CATEGORIES.len() as i32 {
             assert!(!rows(c).is_empty());
+        }
+        assert_eq!(CATEGORY_HELP.len(), CATEGORIES.len() + 3, "Keyboard, Controller and Mods too");
+        for c in 0..CATEGORY_HELP.len() as i32 {
+            let own = [KEYS_CATEGORY, PADS_CATEGORY, MODS_CATEGORY].contains(&c);
+            assert_eq!(own, defs(c) < 0, "{c}");
         }
     }
 }

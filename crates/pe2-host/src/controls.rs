@@ -5,6 +5,8 @@
 //! controller buttons as gilrs does, by position ("South", "DPadUp",
 //! "LeftTrigger2"). An empty name leaves a button unmapped.
 
+use std::sync::atomic::{AtomicU32, Ordering};
+
 use gilrs::Button;
 use winit::keyboard::KeyCode;
 
@@ -233,26 +235,170 @@ pub extern "C" fn pc_trace_movement(sx: i32, sy: i32, want: i32, yaw: i32, x: i3
     }
 }
 
+/// The mapping in use: each button's key and controller button, from
+/// pe2.toml at start, then as the Options' Keyboard and Controller pages
+/// change it.
+struct Live {
+    keys: Vec<String>,
+    pads: Vec<String>,
+}
+
+fn live() -> std::sync::MutexGuard<'static, Live> {
+    static LIVE: std::sync::OnceLock<std::sync::Mutex<Live>> = std::sync::OnceLock::new();
+    LIVE.get_or_init(|| std::sync::Mutex::new(Live { keys: start_keys(), pads: start_pads() })).lock().unwrap()
+}
+
+/// Each button's key in pe2.toml (or its default).
+pub fn start_keys() -> Vec<String> {
+    let config = &crate::config::get().input.keyboard;
+    BUTTONS.iter().map(|b| config.get(b.name).map_or(b.key, String::as_str).to_string()).collect()
+}
+
+/// Each button's controller button in pe2.toml (or its default).
+pub fn start_pads() -> Vec<String> {
+    let config = &crate::config::get().input.gamepad;
+    BUTTONS.iter().map(|b| config.get(b.name).map_or(b.pad, String::as_str).to_string()).collect()
+}
+
+/// Each button's key and controller button now.
+pub fn keys() -> Vec<String> {
+    live().keys.clone()
+}
+
+pub fn pads() -> Vec<String> {
+    live().pads.clone()
+}
+
+/// Bumped by each change, for the controller's thread to read the mapping again.
+static GENERATION: AtomicU32 = AtomicU32::new(0);
+
+pub fn generation() -> u32 {
+    GENERATION.load(Ordering::SeqCst)
+}
+
+/// Gives button `i` the key or controller button `name`; a button that had
+/// it takes `i`'s old one instead, so no button is left without one.
+fn assign(list: &mut [String], i: usize, name: &str) {
+    if let Some(j) = list.iter().position(|n| n == name)
+        && j != i
+    {
+        list[j] = list[i].clone();
+    }
+    list[i] = name.to_string();
+    GENERATION.fetch_add(1, Ordering::SeqCst);
+}
+
 /// The keyboard mapping in use: each key and the buttons it presses.
 pub fn keyboard() -> Vec<(KeyCode, u16)> {
-    let config = &crate::config::get().input.keyboard;
+    let live = live();
     BUTTONS
         .iter()
-        .filter_map(|b| {
-            let name = config.get(b.name).map_or(b.key, String::as_str);
-            key_code(name).filter(|_| !RESERVED_KEYS.contains(&name)).map(|k| (k, b.bit))
-        })
+        .zip(&live.keys)
+        .filter_map(|(b, name)| key_code(name).filter(|_| !RESERVED_KEYS.contains(&name.as_str())).map(|k| (k, b.bit)))
         .collect()
 }
 
 /// The controller mapping in use.
 pub fn gamepad() -> Vec<(Button, u16)> {
-    let config = &crate::config::get().input.gamepad;
-    BUTTONS
-        .iter()
-        .filter_map(|b| pad_button(config.get(b.name).map_or(b.pad, String::as_str)).map(|p| (p, b.bit)))
-        .collect()
+    let live = live();
+    BUTTONS.iter().zip(&live.pads).filter_map(|(b, name)| pad_button(name).map(|p| (p, b.bit))).collect()
 }
+
+/// Puts back every button's default key or controller button.
+pub fn restore_defaults(device: Device) {
+    let mut live = live();
+    match device {
+        Device::Keyboard => live.keys = BUTTONS.iter().map(|b| b.key.to_string()).collect(),
+        Device::Controller => live.pads = BUTTONS.iter().map(|b| b.pad.to_string()).collect(),
+    }
+    GENERATION.fetch_add(1, Ordering::SeqCst);
+}
+
+// ---- waiting for a key or a button (the Options' Keyboard and Controller pages) ----
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Device {
+    Keyboard,
+    Controller,
+}
+
+struct Wait {
+    device: Device,
+    button: usize,
+    since: std::time::Instant,
+    /// The controller's buttons have all been let go since (the press that
+    /// started the wait is not taken as the answer).
+    armed: bool,
+}
+
+static WAIT: std::sync::Mutex<Option<Wait>> = std::sync::Mutex::new(None);
+
+/// Waits this long for a key or button, then gives up.
+const WAIT_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Starts waiting for the key or controller button for button `i`.
+pub fn wait_for(device: Device, i: usize) {
+    if i < BUTTONS.len() {
+        *WAIT.lock().unwrap() = Some(Wait { device, button: i, since: std::time::Instant::now(), armed: false });
+    }
+}
+
+/// What is waited for, if anything (giving up after WAIT_FOR).
+pub fn waiting() -> Option<(Device, usize)> {
+    let mut wait = WAIT.lock().unwrap();
+    if wait.as_ref().is_some_and(|w| w.since.elapsed() > WAIT_FOR) {
+        *wait = None;
+    }
+    wait.as_ref().map(|w| (w.device, w.button))
+}
+
+/// A key went down. True when it was taken (the game must not see it):
+/// any key while waiting, Esc giving up, a key that can be mapped taken
+/// as the answer.
+pub fn capture_key(code: KeyCode) -> bool {
+    let mut wait = WAIT.lock().unwrap();
+    let Some(w) = wait.as_ref() else { return false };
+    if code == KeyCode::Escape {
+        *wait = None;
+        return true;
+    }
+    if w.device != Device::Keyboard {
+        return true;
+    }
+    let name = format!("{code:?}");
+    if key_code(&name).is_some() && !RESERVED_KEYS.contains(&name.as_str()) {
+        let i = w.button;
+        *wait = None;
+        drop(wait);
+        assign(&mut live().keys, i, &name);
+    }
+    true
+}
+
+/// The controller as read now, while waiting for one of its buttons: the
+/// first pressed once all were let go is the answer.
+pub fn capture_pad(pressed: impl Fn(Button) -> bool) {
+    let mut wait = WAIT.lock().unwrap();
+    let Some(w) = wait.as_mut().filter(|w| w.device == Device::Controller) else { return };
+    let named: Vec<Button> = PAD_BUTTONS.iter().filter_map(|n| pad_button(n)).collect();
+    let down = named.iter().copied().find(|&b| pressed(b));
+    if !w.armed {
+        w.armed = down.is_none();
+        return;
+    }
+    if let Some(b) = down {
+        let i = w.button;
+        *wait = None;
+        drop(wait);
+        assign(&mut live().pads, i, &format!("{b:?}"));
+    }
+}
+
+/// The controller buttons a PlayStation button can be mapped to.
+const PAD_BUTTONS: [&str; 18] = [
+    "South", "East", "North", "West", "LeftTrigger", "LeftTrigger2", "RightTrigger", "RightTrigger2", "Select",
+    "Start", "LeftThumb", "RightThumb", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "C", "Z",
+];
 
 #[cfg(test)]
 mod tests {

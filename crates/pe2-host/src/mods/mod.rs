@@ -206,7 +206,7 @@ pub fn start(discs: &[PathBuf]) {
 
 /// Mods are on with [mods] enabled, the default (PE2_MODS=1 or 0 says
 /// instead). Read once (asked each vertical blank and file read).
-fn enabled() -> bool {
+pub(crate) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let config = crate::config::get();

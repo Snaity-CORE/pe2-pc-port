@@ -41,8 +41,8 @@ pub mod button {
 /// The buttons a key presses ([input.keyboard] in pe2.toml; see
 /// controls.rs).
 fn key_to_button(key: KeyCode) -> Option<u16> {
-    static MAP: std::sync::OnceLock<Vec<(KeyCode, u16)>> = std::sync::OnceLock::new();
-    let bits = MAP.get_or_init(crate::controls::keyboard).iter().filter(|(k, _)| *k == key).fold(0, |a, (_, b)| a | b);
+    // Read each time: the Options' Keyboard page changes it.
+    let bits = crate::controls::keyboard().iter().filter(|(k, _)| *k == key).fold(0, |a, (_, b)| a | b);
     (bits != 0).then_some(bits)
 }
 
@@ -163,6 +163,12 @@ impl ApplicationHandler for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(code) = event.physical_key {
+                    // The Options' Keyboard page waits for a key: it takes
+                    // this one (Esc gives up), and the game sees none.
+                    if event.state == ElementState::Pressed && !event.repeat && crate::controls::capture_key(code) {
+                        PAD1_BUTTONS.store(0, Ordering::SeqCst);
+                        return;
+                    }
                     // Alt+Enter: full screen on or off (Enter is also Start:
                     // not passed to the pad while Alt is held).
                     if self.alt && matches!(code, KeyCode::Enter | KeyCode::NumpadEnter) {

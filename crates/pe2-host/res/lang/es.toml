@@ -273,3 +273,584 @@ text = 'AGUA'
 [[string]]
 original = 'EARTH'
 text = 'TIERRA'
+
+# The Options' Game category: the game's own options (the fork's src/main/pc/menu.c).
+
+[[string]]
+original = 'Game'
+text = 'Juego'
+
+[[string]]
+original = 'GAME'
+text = 'JUEGO'
+
+[[string]]
+original = 'Sound'
+text = 'Sonido'
+
+[[string]]
+original = 'Stereo'
+text = 'Estéreo'
+
+[[string]]
+original = 'Mono'
+text = 'Mono'
+
+[[string]]
+original = 'Music'
+text = 'Música'
+
+[[string]]
+original = 'Cursor'
+text = 'Cursor'
+
+[[string]]
+original = 'Memory'
+text = 'Memoria'
+
+[[string]]
+original = 'Standard'
+text = 'Estándar'
+
+# The help box of the game's menu, under the Options (settings.rs, the fork's src/main/pc/menu.c).
+
+[[string]]
+original = '''
+The game's own options: sound,
+music, cursor and vibration.'''
+text = '''
+Las opciones del propio juego:
+sonido, música, cursor, vibración.'''
+
+[[string]]
+original = 'Stereo or mono sound.'
+text = 'Sonido estéreo o mono.'
+
+[[string]]
+original = "The music's volume."
+text = 'El volumen de la música.'
+
+[[string]]
+original = '''
+Memory: the menus' cursor stays
+where it was left.'''
+text = '''
+Memoria: el cursor de los menús
+queda donde se dejó.'''
+
+[[string]]
+original = '''
+Whether the game makes the
+controller vibrate.'''
+text = '''
+Si el juego hace vibrar
+el mando.'''
+
+[[string]]
+original = 'Resolution, filters, 16:9 and full screen.'
+text = 'Resolución, filtros, 16:9 y pantalla completa.'
+
+[[string]]
+original = "The sound's volume."
+text = 'El volumen del sonido.'
+
+
+[[string]]
+original = "PE2PC's quality-of-life changes."
+text = 'Las mejoras de comodidad de PE2PC.'
+
+[[string]]
+original = 'Cheats. Off by default.'
+text = 'Trucos. Desactivados por defecto.'
+
+[[string]]
+original = '''
+How sharp the game is drawn,
+as a multiple of the console's.'''
+text = '''
+La nitidez de la imagen, en
+múltiplos de la de la consola.'''
+
+[[string]]
+original = '''
+Draws frames in between:
+60 fps motion.'''
+text = '''
+Dibuja fotogramas intermedios:
+movimiento a 60 fps.'''
+
+[[string]]
+original = "Smooths the 3D models' textures."
+text = 'Suaviza las texturas de los modelos 3D.'
+
+[[string]]
+original = "Smooths the rooms' backgrounds."
+text = 'Suaviza los fondos de las salas.'
+
+[[string]]
+original = '''
+Scanlines and the glow of a
+CRT television.'''
+text = '''
+Líneas de barrido y el brillo
+de una televisión CRT.'''
+
+[[string]]
+original = '''
+Scales by whole numbers only:
+even pixels, black borders.'''
+text = '''
+Escala solo en números enteros:
+píxeles iguales, bordes negros.'''
+
+[[string]]
+original = '''
+Shows more of each room to
+the sides, for 16:9 screens.'''
+text = '''
+Muestra más de cada sala a
+los lados, para pantallas 16:9.'''
+
+[[string]]
+original = 'Borderless full screen.'
+text = 'Pantalla completa sin bordes.'
+
+[[string]]
+original = '''
+Redraws the menus' font and
+captions in high definition.'''
+text = '''
+Redibuja la fuente de los menús y
+los rótulos en alta definición.'''
+
+[[string]]
+original = '''
+Tank: up walks forward. Modern:
+where you point, from the camera.'''
+text = '''
+Tanque: arriba avanza. Moderno:
+hacia donde apuntas, según la cámara.'''
+
+[[string]]
+original = '''
+Down and run together turn
+Aya around.'''
+text = '''
+Abajo y correr juntos hacen
+girar a Aya.'''
+
+[[string]]
+original = 'Lets the controller vibrate.'
+text = 'Deja vibrar el mando.'
+
+[[string]]
+original = '''
+Cuts between camera angles
+without waiting.'''
+text = '''
+Cambia de ángulo de cámara
+sin esperar.'''
+
+[[string]]
+original = '''
+Starts at the title screen,
+without the opening movies.'''
+text = '''
+Empieza en la pantalla de título,
+sin los vídeos de apertura.'''
+
+[[string]]
+original = '''
+Shows each message whole
+at once.'''
+text = '''
+Muestra cada mensaje entero
+de una vez.'''
+
+[[string]]
+original = '''
+Shortens the door animations
+between rooms.'''
+text = '''
+Acorta las animaciones de puertas
+entre salas.'''
+
+[[string]]
+original = '''
+Every item box holds the
+same items.'''
+text = '''
+Todos los baúles guardan los
+mismos objetos.'''
+
+[[string]]
+original = 'More rows in the inventory.'
+text = 'Más filas en el inventario.'
+
+[[string]]
+original = '''
+With a full inventory, a picked
+up item goes to the box.'''
+text = '''
+Con el inventario lleno, el objeto
+recogido va al baúl.'''
+
+[[string]]
+original = 'Items of a kind share one row.'
+text = 'Los objetos iguales comparten fila.'
+
+[[string]]
+original = '''
+Save from this pause menu,
+wherever you are.'''
+text = '''
+Guarda desde el menú de pausa,
+estés donde estés.'''
+
+[[string]]
+original = '''
+A replay keeps the items, PE,
+maximum HP and MP and the BP.'''
+text = '''
+La repetición conserva objetos, PE,
+PV y PM máximos y los BP.'''
+
+[[string]]
+original = 'Every hit is a critical hit.'
+text = 'Cada golpe es crítico.'
+
+[[string]]
+original = 'Aya takes no damage.'
+text = 'Aya no recibe daño.'
+
+[[string]]
+original = 'Every enemy falls in one hit.'
+text = 'Cada enemigo cae de un golpe.'
+
+[[string]]
+original = 'Parasite Energy costs no MP.'
+text = 'Parasite Energy no gasta PM.'
+
+[[string]]
+original = 'Firing spends no ammunition.'
+text = 'Disparar no gasta munición.'
+
+[[string]]
+original = '''
+Multiplies the EXP a battle
+gives.'''
+text = '''
+Multiplica la EXP que da
+una batalla.'''
+
+[[string]]
+original = '''
+Multiplies the BP a battle
+gives.'''
+text = '''
+Multiplica los BP que da
+una batalla.'''
+
+[[string]]
+original = '''
+Multiplies the HP and MP your
+armour recovers after a battle.'''
+text = '''
+Multiplica los PV y PM que la
+armadura recupera tras la batalla.'''
+
+[[string]]
+original = '''
+Full HP and MP after each
+battle won.'''
+text = '''
+PV y PM al máximo tras cada
+batalla ganada.'''
+
+# The restart prompt on leaving the Options (settings.rs).
+
+[[string]]
+original = 'RESTART THE GAME?'
+text = '¿REINICIAR EL JUEGO?'
+
+[[string]]
+original = 'Later'
+text = 'Más tarde'
+
+[[string]]
+original = 'Restart now'
+text = 'Reiniciar ahora'
+
+[[string]]
+original = '''
+Some changes need a restart.
+Unsaved progress is lost.'''
+text = '''
+Algunos cambios requieren reiniciar.
+Se pierde el progreso no guardado.'''
+
+# The Options' Mods category (settings.rs).
+
+[[string]]
+original = 'Mods'
+text = 'Mods'
+
+[[string]]
+original = 'MODS'
+text = 'MODS'
+
+[[string]]
+original = 'Use mods'
+text = 'Usar mods'
+
+[[string]]
+original = 'Turns every mod on or off.'
+text = 'Activa o desactiva todos los mods.'
+
+[[string]]
+original = 'L1, R1: move it up or down.'
+text = 'L1, R1: subirlo o bajarlo.'
+
+[[string]]
+original = '''
+Turn mods on or off and set
+which wins. Restart to apply.'''
+text = '''
+Activa o desactiva mods y elige
+cuál gana. Reinicia para aplicar.'''
+
+# The Options' Keyboard and Controller categories (settings.rs, controls.rs).
+
+[[string]]
+original = 'Keyboard'
+text = 'Teclado'
+
+[[string]]
+original = 'Controller'
+text = 'Mando'
+
+[[string]]
+original = 'KEYBOARD'
+text = 'TECLADO'
+
+[[string]]
+original = 'CONTROLLER'
+text = 'MANDO'
+
+[[string]]
+original = 'Press a key...'
+text = 'Pulsa una tecla...'
+
+[[string]]
+original = 'Press a button...'
+text = 'Pulsa un botón...'
+
+[[string]]
+original = '''
+Confirm, then press the key.
+Esc cancels.'''
+text = '''
+Confirma y pulsa la tecla.
+Esc cancela.'''
+
+[[string]]
+original = '''
+Confirm, then press the button.
+Esc cancels.'''
+text = '''
+Confirma y pulsa el botón.
+Esc cancela.'''
+
+[[string]]
+original = 'Default controls'
+text = 'Controles por defecto'
+
+[[string]]
+original = '''
+Puts back the default for
+every button.'''
+text = '''
+Restaura el valor por defecto
+de cada botón.'''
+
+[[string]]
+original = 'The key for each button.'
+text = 'La tecla de cada botón.'
+
+[[string]]
+original = '''
+The controller button for each
+button.'''
+text = '''
+El botón del mando para
+cada botón.'''
+
+[[string]]
+original = 'Up'
+text = 'Arriba'
+
+[[string]]
+original = 'Down'
+text = 'Abajo'
+
+[[string]]
+original = 'Left'
+text = 'Izquierda'
+
+[[string]]
+original = 'Right'
+text = 'Derecha'
+
+[[string]]
+original = 'Cross'
+text = 'Equis'
+
+[[string]]
+original = 'Circle'
+text = 'Círculo'
+
+[[string]]
+original = 'Square'
+text = 'Cuadrado'
+
+[[string]]
+original = 'Triangle'
+text = 'Triángulo'
+
+[[string]]
+original = 'Start'
+text = 'Start'
+
+[[string]]
+original = 'Select'
+text = 'Select'
+
+[[string]]
+original = 'R3 (reload)'
+text = 'R3 (recargar)'
+
+[[string]]
+original = 'A / Cross'
+text = 'A / Equis'
+
+[[string]]
+original = 'B / Circle'
+text = 'B / Círculo'
+
+[[string]]
+original = 'X / Square'
+text = 'X / Cuadrado'
+
+[[string]]
+original = 'Y / Triangle'
+text = 'Y / Triángulo'
+
+[[string]]
+original = 'Left stick click'
+text = 'Clic del stick izquierdo'
+
+[[string]]
+original = 'Right stick click'
+text = 'Clic del stick derecho'
+
+[[string]]
+original = 'Back / Share'
+text = 'Back / Share'
+
+[[string]]
+original = 'Start / Options'
+text = 'Start / Options'
+
+[[string]]
+original = 'LB / L1'
+text = 'LB / L1'
+
+[[string]]
+original = 'RB / R1'
+text = 'RB / R1'
+
+[[string]]
+original = 'LT / L2'
+text = 'LT / L2'
+
+[[string]]
+original = 'RT / R2'
+text = 'RT / R2'
+
+[[string]]
+original = 'BUTTON'
+text = 'BOTÓN'
+
+[[string]]
+original = 'KEY'
+text = 'TECLA'
+
+# The Options' Controls: the analog sticks and triggers (settings.rs).
+
+[[string]]
+original = 'Stick walks at'
+text = 'El stick camina al'
+
+[[string]]
+original = 'Stick runs at'
+text = 'El stick corre al'
+
+[[string]]
+original = 'L2/R2 press at'
+text = 'L2/R2 pulsados al'
+
+[[string]]
+original = 'Pause buttons'
+text = 'Botones de pausa'
+
+[[string]]
+original = 'Original'
+text = 'Original'
+
+[[string]]
+original = 'Start+Select'
+text = 'Start+Select'
+
+[[string]]
+original = 'L3+R3'
+text = 'L3+R3'
+
+[[string]]
+original = '''
+How far the left stick goes before
+Aya walks (modern movement).'''
+text = '''
+Cuánto se mueve el stick izquierdo
+antes de que Aya camine (moderno).'''
+
+[[string]]
+original = '''
+How far the left stick goes before
+Aya runs (modern movement).'''
+text = '''
+Cuánto se mueve el stick izquierdo
+antes de que Aya corra (moderno).'''
+
+[[string]]
+original = '''
+How far L2 and R2 go before
+they count as pressed.'''
+text = '''
+Cuánto bajan L2 y R2 antes
+de contar como pulsados.'''
+
+[[string]]
+original = '''
+The controller buttons held
+together for this menu.'''
+text = '''
+Los botones del mando pulsados
+a la vez para este menú.'''
+
+[[string]]
+original = '''
+Movement, vibration and the
+analog sticks and triggers.'''
+text = '''
+Movimiento, vibración, sticks
+y gatillos.'''

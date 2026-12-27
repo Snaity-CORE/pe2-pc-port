@@ -127,7 +127,7 @@ Default keys (Controls remaps them):
 | F8 | Lists the textures on screen, for making mods (in the data folder's `textures-on-screen.txt`) |
 | F9 | Screenshot (in the data folder's `screenshots/`) |
 | F10 | Swap discs by hand (the game normally asks and it happens by itself) |
-| Esc (or Start + Select on a controller) | Pause menu, in the game's own windows: resume, options (video, audio, controls and cheats, saved to pe2.toml), quit to the title screen, quit the game (asks first, unless turned off in Settings) |
+| Esc (or Start + Select on a controller) | Pause menu, in the game's own windows: resume, options (the game's own, video, audio, controls with the sticks and triggers, keyboard and controller mapping, gameplay, cheats and mods, saved to pe2.toml; the same list as the title screen's Configuration and the game menu's Options, and it offers to restart when a change needs it), quit to the title screen, quit the game (asks first, unless turned off in Settings) |
 
 ### Where your files go
 
