@@ -798,7 +798,9 @@ pub extern "C" fn pc_options_choice(category: i32, row: i32, choice: i32) -> *co
     let _g = crate::runtime::irq::guard();
     if category == MODS_CATEGORY {
         let on = match mods_row(row) {
-            ModsRow::Action(a) => return if choice < 0 { text(if mods_busy(a) { "..." } else { "" }) } else { std::ptr::null() },
+            ModsRow::Action(a) => {
+                return if choice < 0 { text(if mods_busy(a) { "..." } else { "" }) } else { std::ptr::null() };
+            }
             _ => match mods_row_on(row) {
                 Some(on) => on,
                 None => return std::ptr::null(),
@@ -879,12 +881,8 @@ pub extern "C" fn pc_options_save() {
 
 /// The restart prompt's texts: 0 its title, 1 "Later", 2 "Restart now",
 /// 3 its help (in the game menu's help box).
-const RESTART_TEXTS: [&str; 4] = [
-    "RESTART THE GAME?",
-    "Later",
-    "Restart now",
-    "Some changes need a restart.\nUnsaved progress is lost.",
-];
+const RESTART_TEXTS: [&str; 4] =
+    ["RESTART THE GAME?", "Later", "Restart now", "Some changes need a restart.\nUnsaved progress is lost."];
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_options_restart_prompt_text(which: i32) -> *const u8 {
@@ -898,8 +896,11 @@ static DECLINED: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new()
 
 fn restart_choices() -> Vec<usize> {
     let s = state();
-    let mut out: Vec<usize> =
-        DEFS.iter().enumerate().map(|(i, d)| if d.live { s.start[i] } else { s.now[i].load(Ordering::Relaxed) }).collect();
+    let mut out: Vec<usize> = DEFS
+        .iter()
+        .enumerate()
+        .map(|(i, d)| if d.live { s.start[i] } else { s.now[i].load(Ordering::Relaxed) })
+        .collect();
     // The mods' (all wait for a restart): on, then each mod's place and on.
     let m = mods_menu();
     out.push(usize::from(m.use_now));
@@ -1254,8 +1255,10 @@ fn save_mods(m: &ModsMenu) -> Result<(), String> {
             continue;
         }
         let path = r.dir.join("mod.toml");
-        let mut doc =
-            std::fs::read_to_string(&path).ok().and_then(|t| t.parse::<toml_edit::DocumentMut>().ok()).unwrap_or_default();
+        let mut doc = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| t.parse::<toml_edit::DocumentMut>().ok())
+            .unwrap_or_default();
         doc["enabled"] = toml_edit::value(r.now);
         if reordered {
             doc["priority"] = toml_edit::value(count - 1 - k as i64);
@@ -1314,7 +1317,8 @@ impl ModsAction {
     }
 }
 
-const MODS_ACTIONS: [ModsAction; 4] = [ModsAction::GameBanana, ModsAction::Install, ModsAction::Import, ModsAction::Folder];
+const MODS_ACTIONS: [ModsAction; 4] =
+    [ModsAction::GameBanana, ModsAction::Install, ModsAction::Import, ModsAction::Folder];
 
 /// The actions shown: Import only where the language importer is installed.
 fn mods_actions() -> Vec<ModsAction> {
