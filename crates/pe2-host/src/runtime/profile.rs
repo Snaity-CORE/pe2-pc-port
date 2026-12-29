@@ -251,7 +251,7 @@ fn cpu_monitor() {
                 ms(BLOCKED_NS.swap(0, Relaxed)),
                 ms(HANDLER_NS.swap(0, Relaxed))
             );
-            use super::gpu::hw::{DRAWS, FLUSHES, PASSES, SYNCED, VERTICES, VRAM_SENT};
+            use super::gpu::hw::{DRAWS, FLUSHES, PACED_NS, PASSES, SYNCED, VERTICES, VRAM_SENT};
             use super::gpu::{EXACT_VERTICES, POLY_VERTICES};
             let (all, exact) = (POLY_VERTICES.swap(0, Relaxed), EXACT_VERTICES.swap(0, Relaxed));
             if all > 0 {
@@ -275,6 +275,15 @@ fn cpu_monitor() {
             static SHOWN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
             let frames = super::gpu::FRAMES.load(Relaxed);
             eprintln!("[cpu]   pictures: {:.1}/s", (frames - SHOWN.swap(frames, Relaxed)) as f64 / wall);
+            eprintln!("[cpu]   waiting for the graphics card: {:.2} ms/s", ms(PACED_NS.swap(0, Relaxed)));
+            // What the card's memory holds (Vulkan and Direct3D 12 tell).
+            if let Some(r) = crate::gfx::get().and_then(|g| g.device.generate_allocator_report()) {
+                eprintln!(
+                    "[cpu]   graphics memory: {} MB in use, {} MB reserved",
+                    r.total_allocated_bytes >> 20,
+                    r.total_reserved_bytes >> 20
+                );
+            }
         }
     }
 }

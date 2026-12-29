@@ -52,6 +52,12 @@ pub static SYNCED: AtomicU64 = AtomicU64::new(0);
 pub static DRAWS: AtomicU64 = AtomicU64::new(0);
 pub static PASSES: AtomicU64 = AtomicU64::new(0);
 pub static VERTICES: AtomicU64 = AtomicU64::new(0);
+/// The longest `Hw::pace` waits (a lost device must not stop the game).
+const PACE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// PE2_TRACE=cpu: time the game waited for the card to finish the frame
+/// before (`Hw::pace`), in nanoseconds.
+pub static PACED_NS: AtomicU64 = AtomicU64::new(0);
 
 const SHADER: &str = r#"
 struct Uniforms { size: vec2<f32>, scale: f32, _pad: f32 };
@@ -812,6 +818,8 @@ pub struct Hw {
     /// group.
     vram_before: Option<wgpu::Texture>,
     vram_replay: Option<(wgpu::Texture, wgpu::BindGroup)>,
+    /// The last submission of the frame before (`pace`).
+    last_frame: Option<wgpu::SubmissionIndex>,
     /// Native VRAM written since the last copy sent to the card, and the
     /// native VRAM recorded primitives sample.
     dirty: Areas,
@@ -990,6 +998,7 @@ impl Hw {
             pictures_used: 0,
             vram_before: None,
             vram_replay: None,
+            last_frame: None,
             dirty: Areas(vec![Area::new(0, 0, VRAM_WIDTH as i32, VRAM_HEIGHT as i32)]),
             sampled: Areas::default(),
             stale: Tiles::default(),
@@ -2170,6 +2179,24 @@ impl Hw {
             }
         }
         gfx.queue.submit([encoder.finish()]);
+    }
+
+    /// Waits until the card has finished the frame before this one, once a
+    /// frame (flush first). The game records the card's work on its own
+    /// thread and the window presents on another, so nothing else holds it
+    /// back: where the card is slower than the game (screen effects that
+    /// copy the screen strip by strip, on a Steam Deck), the queued work and
+    /// its upload memory would grow until the card runs out of memory. One
+    /// frame stays in flight, so a card that keeps up never waits.
+    pub fn pace(&mut self) {
+        let gfx = self.gfx;
+        if let Some(before) = self.last_frame.take() {
+            let started = std::time::Instant::now();
+            let wait = wgpu::PollType::Wait { submission_index: Some(before), timeout: Some(PACE_TIMEOUT) };
+            let _ = gfx.device.poll(wait);
+            PACED_NS.fetch_add(started.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+        self.last_frame = Some(gfx.queue.submit([]));
     }
 
     // ---- frames in between ------------------------------------------------
