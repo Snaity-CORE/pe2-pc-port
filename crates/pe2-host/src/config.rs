@@ -60,6 +60,15 @@ pub struct Gameplay {
     pub fast_forward_speed: Option<u32>,
 }
 
+/// `[cheats] infinite_ammo`: true and false as before the choice of modes,
+/// or the mode's word.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum AmmoCheat {
+    Flag(bool),
+    Mode(String),
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Debug {
@@ -83,8 +92,10 @@ pub struct Cheats {
     pub exp_multiplier: Option<u32>,
     /// What a won battle's BP is multiplied by (default 1).
     pub bp_multiplier: Option<u32>,
-    /// Firing spends no ammunition (default off).
-    pub infinite_ammo: Option<bool>,
+    /// Infinite ammunition (default off): "no_reload" (or true) keeps the
+    /// magazine full, "spare_rounds" lets it empty and reload without
+    /// spending the carried rounds.
+    pub infinite_ammo: Option<AmmoCheat>,
     /// What the HP and MP a won battle gives back are multiplied by: its MP
     /// and the armour's recovery (default 1).
     pub recovery_multiplier: Option<u32>,

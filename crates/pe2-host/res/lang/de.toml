@@ -249,7 +249,7 @@ original = 'HP/MP recovery'
 text = 'HP/MP-Erholung'
 
 [[string]]
-original = 'Restore after battle'
+original = 'Heal after battle'
 text = 'Heilen nach Kampf'
 
 # The P.Energy panel's "Lv." and element names (the game's menu, as text
@@ -532,8 +532,14 @@ original = 'Parasite Energy costs no MP.'
 text = 'Parasite Energy kostet kein MP.'
 
 [[string]]
-original = 'Firing spends no ammunition.'
-text = 'Schießen verbraucht keine Munition.'
+original = '''
+No reload: the magazine never
+empties. Spare rounds: reloads
+cost no carried rounds.'''
+text = '''
+Ohne Nachladen: das Magazin wird
+nie leer. Reservemunition: Nachladen
+verbraucht keine mitgeführte Munition.'''
 
 [[string]]
 original = '''
@@ -904,3 +910,11 @@ text = 'Öffnet den Ordner der Mods.'
 [[string]]
 original = 'Installed:'
 text = 'Installiert:'
+
+[[string]]
+original = 'No reload'
+text = 'Ohne Nachladen'
+
+[[string]]
+original = 'Spare rounds'
+text = 'Reservemunition'

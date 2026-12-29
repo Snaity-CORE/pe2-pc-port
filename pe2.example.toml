@@ -195,8 +195,10 @@ scale = 4
 # still caps both totals at 999999.
 # exp_multiplier = 1
 # bp_multiplier = 1
-# Firing spends no ammunition.
-# infinite_ammo = false
+# Infinite ammunition: "off", "no_reload" (the magazine never empties;
+# true means this too) or "spare_rounds" (the magazine empties and you
+# reload, but reloading spends none of the rounds you carry).
+# infinite_ammo = "off"
 # What the HP and MP a won battle gives back are multiplied by (1 to 100):
 # the MP every battle gives and the bonuses of armour with HP or MP
 # recovery, as the Battle Result shows them. HP and MP stay within their
