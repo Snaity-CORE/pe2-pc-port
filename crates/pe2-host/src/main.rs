@@ -18,6 +18,7 @@ mod pause_menu;
 mod present;
 mod runtime;
 mod settings;
+mod sony_hid;
 mod splash;
 mod video;
 mod xinput;

@@ -1649,8 +1649,10 @@ pub fn latch() {
     vtrace(format_args!("latch"));
     let d = g.display;
     // Whatever is shown, the card catches up once a frame (uploads would
-    // pile up while a 24-bit movie is displayed from the VRAM).
+    // pile up while a 24-bit movie is displayed from the VRAM), and the
+    // game never gets more than a frame ahead of it.
     g.hw.flush(&g.vram);
+    g.hw.pace();
     f.enabled = d.enabled;
     f.rgb24 = d.rgb24;
     f.lines = d.height as usize;

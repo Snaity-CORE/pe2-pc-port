@@ -738,6 +738,9 @@ struct Launcher {
     /// XInput where it cannot start (with the slots' last readings).
     gilrs: Option<gilrs::Gilrs>,
     xinput: Option<(crate::xinput::XInput, [Option<crate::xinput::Pad>; 4])>,
+    /// The last reading of a Sony controller in its extended reports, which
+    /// neither can read (sony_hid.rs).
+    sony: Option<crate::sony_hid::Pad>,
     art: Option<Art>,
     /// Windows' icon font was found.
     icons: bool,
@@ -808,6 +811,7 @@ impl Launcher {
             capture: None,
             gilrs: None,
             xinput: None,
+            sony: None,
             art,
             icons,
             cjk: None,
@@ -826,6 +830,7 @@ impl Launcher {
             importing: None,
         };
         launcher.gilrs = gilrs::Gilrs::new().ok();
+        crate::sony_hid::start();
         if launcher.gilrs.is_none() {
             launcher.xinput = crate::xinput::XInput::open().map(|x| (x, [None; 4]));
         }
@@ -2044,6 +2049,15 @@ impl eframe::App for Launcher {
                 false
             });
         }
+        let sony = crate::sony_hid::latest();
+        if let Some(s) = sony {
+            let pressed: Vec<gilrs::Button> = s.pressed_since(self.sony).collect();
+            pressed.into_iter().for_each(|b| self.pad_nav(b));
+            for (k, axis) in [gilrs::Axis::LeftStickX, gilrs::Axis::LeftStickY].into_iter().enumerate() {
+                self.stick_nav(k, s.value(axis));
+            }
+        }
+        self.sony = sony;
         if let Some((x, last)) = &mut self.xinput {
             let now = x.read_all();
             let pressed: Vec<gilrs::Button> = now

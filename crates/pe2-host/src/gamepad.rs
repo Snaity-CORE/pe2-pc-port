@@ -8,6 +8,10 @@
 //! north = Triangle, bumpers = L1/R1, triggers = L2/R2, back = Select,
 //! stick clicks = L3/R3; see controls.rs), and its sticks become the
 //! DualShock's. [input] vibration = false turns rumble off.
+//!
+//! A DualShock 4 or DualSense over Bluetooth that another program switched
+//! to its extended reports sends gilrs nothing; sony_hid.rs reads those, and
+//! they drive port 1 while they come (unless another controller is in use).
 
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, Ordering};
 use std::time::Duration;
@@ -16,6 +20,9 @@ use gilrs::ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks
 use gilrs::{Axis, Button, EventType, GamepadId, Gilrs};
 
 use crate::xinput::{Pad, XInput};
+
+/// Sony's USB vendor id (DualShock 4, DualSense).
+const SONY: u16 = 0x054C;
 
 /// Buttons held on the controller, PSX bit layout (1 = pressed).
 pub static BUTTONS: AtomicU16 = AtomicU16::new(0);
@@ -211,12 +218,21 @@ fn run() {
     // L2 and R2 of the controller last read.
     let mut triggers: (Option<GamepadId>, [Trigger; 2]) = (None, [Trigger::default(); 2]);
     let mut rumble: (u32, Option<Effect>) = (0, None);
+    // A Sony controller in its extended reports (sony_hid.rs): its last
+    // report, whether it is the one last used, and its L2 and R2.
+    crate::sony_hid::start();
+    let mut sony_last: Option<crate::sony_hid::Pad> = None;
+    let mut sony_used = false;
+    let mut sony_triggers = [Trigger::AT_ZERO; 2];
     loop {
         // The Options may change these at any time.
         limit = trigger_limit();
         points = walk_run();
         menu.combo = Menu::combo();
         while let Some(ev) = gilrs.next_event() {
+            if let EventType::ButtonPressed(..) = ev.event {
+                sony_used = false;
+            }
             match ev.event {
                 EventType::Connected => {
                     eprintln!("pe2: input: controller connected: {}", gilrs.gamepad(ev.id).name());
@@ -240,6 +256,31 @@ fn run() {
         }
 
         let pad = active.and_then(|id| gilrs.connected_gamepad(id));
+        // The Options' Controller page changed the mapping.
+        if generation != crate::controls::generation() {
+            generation = crate::controls::generation();
+            map = crate::controls::gamepad();
+        }
+
+        // A Sony controller gilrs cannot read: used when it is the one
+        // gilrs would use, when gilrs has none, or when last pressed.
+        let sony = crate::sony_hid::latest();
+        if let Some(s) = sony
+            && wanted.is_none()
+            && s.pressed_since(sony_last).next().is_some()
+        {
+            sony_used = true;
+        }
+        sony_last = sony;
+        if let Some(s) = sony.filter(|_| sony_used || pad.is_none_or(|p| p.vendor_id() == Some(SONY))) {
+            let (l2, r2) = s.triggers();
+            let held = [sony_triggers[0].update(l2, limit), sony_triggers[1].update(r2, limit)];
+            let pressed = move |b| by_trigger(b, held).unwrap_or_else(|| s.is_pressed(b));
+            publish(&map, &mut menu, points.map(|w| (w, 0.0)), Some((pressed, move |a| s.value(a))));
+            std::thread::sleep(Duration::from_millis(4));
+            continue;
+        }
+
         if triggers.0 != pad.map(|p| p.id()) {
             triggers = (pad.map(|p| p.id()), Default::default());
         }
@@ -248,11 +289,6 @@ fn run() {
         let pressed = move |p: gilrs::Gamepad, b| by_trigger(b, held).unwrap_or_else(|| p.is_pressed(b));
         let dead = pad.and_then(|p| p.deadzone(p.axis_code(Axis::LeftStickX)?)).unwrap_or(0.0);
         let left = points.map(|w| (w, dead));
-        // The Options' Controller page changed the mapping.
-        if generation != crate::controls::generation() {
-            generation = crate::controls::generation();
-            map = crate::controls::gamepad();
-        }
         publish(&map, &mut menu, left, pad.map(|p| (move |b| pressed(p, b), move |a| p.value(a))));
 
         let want = rumble_wanted();

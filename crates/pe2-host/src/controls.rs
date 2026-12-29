@@ -186,11 +186,16 @@ pub extern "C" fn pc_cheat_infinite_mp() -> i32 {
     i32::from(settings::flag(Id::InfiniteMp))
 }
 
-/// Cheats ([cheats] infinite_ammo): firing spends no ammunition
-/// (equipment.c in the fork).
+/// Cheats ([cheats] infinite_ammo): 0 off, 1 "no_reload" (firing spends
+/// nothing), 2 "spare_rounds" (firing empties the magazine, but not the
+/// carried rounds a reload takes) (equipment.c in the fork).
 #[unsafe(no_mangle)]
 pub extern "C" fn pc_cheat_infinite_ammo() -> i32 {
-    i32::from(settings::flag(Id::InfiniteAmmo))
+    match settings::word(Id::InfiniteAmmo) {
+        "no_reload" => 1,
+        "spare_rounds" => 2,
+        _ => 0,
+    }
 }
 
 /// Cheats ([cheats] restore_after_battle): a won battle leaves HP and MP
