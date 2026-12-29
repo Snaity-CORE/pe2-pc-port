@@ -135,10 +135,14 @@ pub fn run(lib_addr: impl Fn(&str) -> Option<u32>) -> u32 {
         rep.check(&format!("ratan2({y},{x})"), got.into(), want, 3);
     }
 
-    // SquareRoot0(x) = floor(sqrt(x)).
+    // SquareRoot0(x) ~ floor(sqrt(x)). The library looks the root up in a
+    // table indexed by x's top eight bits (an even shift), so a large x is
+    // cut to those bits first: up to 1/128 low (0x7FFFFFFF gives 46152, not
+    // 46340). That the port's routine equals it exactly is PE2_LIBTEST's.
     for x in [0u32, 1, 2, 15, 16, 1000, 65535, 1_000_000, 0x7FFF_FFFF] {
         let got = call(lib.square_root0, &[x]) as i32;
-        rep.check(&format!("SquareRoot0({x})"), got.into(), f64::from(x).sqrt().floor() as i64, 1);
+        let want = f64::from(x).sqrt().floor() as i64;
+        rep.check(&format!("SquareRoot0({x})"), got.into(), want, (want / 128).max(1));
     }
 
     // RotMatrix of zero angles is the identity; any rotation matrix has
