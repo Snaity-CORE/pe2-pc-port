@@ -88,6 +88,29 @@ void pcrt_free3(void* ap)
     FREEP = p;
 }
 
+/* The free bytes of the heap whose ring holds `base`, and its largest free
+ * block's, payload only (main/mem.c's report of a failed allocation). */
+void pcrt_heap3_stats(void* base, uint32_t* free_bytes, uint32_t* largest_bytes)
+{
+    Header* start = (Header*)base;
+    Header* p = start;
+    uint32_t total = 0;
+    uint32_t largest = 0;
+    int guard = 1 << 16;
+    do {
+        if (p->size > 1) {
+            uint32_t bytes = (p->size - 1) * (uint32_t)sizeof(Header);
+            total += bytes;
+            if (largest < bytes) {
+                largest = bytes;
+            }
+        }
+        p = p->next;
+    } while (p != start && --guard > 0);
+    *free_bytes = total;
+    *largest_bytes = largest;
+}
+
 /* ---- start-up ------------------------------------------------------------ */
 
 /* SetSp moves the MIPS stack; native code runs on the host's stack. */
