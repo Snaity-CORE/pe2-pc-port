@@ -109,6 +109,12 @@ launcher's Setup asks for your disc images, memory cards and a quality
 level; after that, Play starts the game. Settings and Controls change
 everything later.
 
+To skip the launcher once Setup is done, start `pe2.exe --play`: the game
+boots straight away with the disc images saved in `pe2.toml`. On Windows,
+add ` --play` after the path in a shortcut's Target; on Steam (as a
+non-Steam game), put `--play` in its Launch Options. RecompLauncher already
+starts the game directly.
+
 Default keys (Controls remaps them):
 
 | PlayStation | Keyboard | Controller |
